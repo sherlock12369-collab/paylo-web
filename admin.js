@@ -177,7 +177,7 @@
       if (fresh || !frame) {
         view.innerHTML = `<div class="row between" style="margin-bottom:8px"><div><b id="live-route"></b> <span class="muted small" id="live-ago"></span></div>
             <span class="tiny muted">읽기 전용</span></div>
-          <div style="width:${Math.min(480, Math.max(320, s.w))}px;max-width:100%;height:760px;border-radius:24px;border:8px solid #1b2333;overflow:hidden;background:#f2f4f8;box-shadow:0 10px 30px rgba(0,0,0,.15)">
+          <div style="width:${Math.min(1280, Math.max(320, s.w))}px;max-width:100%;height:760px;border-radius:24px;border:8px solid #1b2333;overflow:hidden;background:#f2f4f8;box-shadow:0 10px 30px rgba(0,0,0,.15)">
             <iframe id="live-frame" sandbox="allow-same-origin" style="width:100%;height:100%;border:0"></iframe></div>`;
         frame = $('#live-frame');
         const doc = frame.contentDocument;

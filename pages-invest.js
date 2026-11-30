@@ -18,6 +18,10 @@
   const RANGE_MS = { '10m': 600000, '1h': 3600000, '1d': 86400000, '7d': 7 * 86400000, all: Infinity };
   const rangesHtml = cur => `<div class="ranges">${RANGES.map(([k, l]) => `<button class="chip ${k === cur ? 'on' : ''}" data-r="${k}">${l}</button>`).join('')}</div>`;
   const balance = () => state.me?.totals?.balance || 0;
+  // 지수펀드: 가격은 소수 둘째 자리까지, 0.01주 단위로 거래
+  const PX = c => c && c.fund ? Number(c.price).toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + 'P' : P(c.price);
+  const qtyTxt = q => Number(q || 0).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+  const parseQty = (v, c) => c && c.fund ? Math.floor((parseFloat(v) || 0) * 100 + 1e-6) / 100 : (parseInt(v, 10) || 0);
   function flash(el, dir) {
     if (!el || !dir) return;
     el.classList.remove('flash-up', 'flash-down'); void el.offsetWidth;
@@ -107,7 +111,7 @@
     let value = 0;
     for (const it of pf.items) {
       const c = company(it.company_id); if (c) it.price = c.price;
-      it.value = it.price * it.qty; it.profit = it.value - it.cost; it.pct = it.cost ? it.profit / it.cost * 100 : 0;
+      it.value = Math.round(it.price * it.qty); it.profit = it.value - it.cost; it.pct = it.cost ? it.profit / it.cost * 100 : 0;
       value += it.value;
     }
     pf.value = value; pf.profit = value - pf.cost; pf.pct = pf.cost ? pf.profit / pf.cost * 100 : 0;
@@ -129,7 +133,7 @@
       ${IV.open ? `<div style="margin:12px -16px -16px;border-top:1px solid var(--line)">${pf.items.map(it => `
         <div class="item co-row" data-id="${it.company_id}">
           <div class="grow"><div class="name ellipsis">${esc(it.name)}${mkBadge(it.market)}</div>
-            <div class="meta num">${it.qty.toLocaleString()}주 · 평균 ${P(it.avg)} · 현재 ${P(it.price)}</div></div>
+            <div class="meta num">${qtyTxt(it.qty)}주 · 평균 ${P(it.avg)} · 현재 ${PX(it)}</div></div>
           <div><div class="px num">${P(it.value)}</div><div class="ch num ${cls(it.profit)}">${signP(it.profit)} (${pct(it.pct)})</div></div>
         </div>`).join('')}</div>` : ''}`;
   }
@@ -164,7 +168,7 @@
     return `<div class="item co-row" data-id="${c.id}">
       <div class="grow"><div class="name ellipsis">${esc(c.name)}${mkBadge(c.market)}${held ? ' <span class="tag" style="margin-left:2px">보유</span>' : ''}</div>
         <div class="meta">${esc(sectorLabel(c.sector))} · 변동성 ${esc(volName(c.vol))}</div></div>
-      <div><div class="px num">${P(c.price)}</div><div class="ch num ${cls(ch)}">오늘 ${chTxt(ch)}</div>${minHtml(c)}</div>
+      <div><div class="px num">${PX(c)}</div><div class="ch num ${cls(ch)}">오늘 ${chTxt(ch)}</div>${minHtml(c)}</div>
     </div>`;
   }
   function paintCos() {
@@ -263,7 +267,7 @@
       for (const row of $$('#co-list .co-row, #fund-list .co-row')) {
         const c = company(row.dataset.id); if (!c) continue;
         const ch = dayCh(c);
-        $('.px', row).textContent = P(c.price);
+        $('.px', row).textContent = PX(c);
         const ce = $('.ch', row); ce.className = 'ch num ' + cls(ch); ce.textContent = '오늘 ' + chTxt(ch);
         const me1 = $('.m1', row); if (me1) { me1.className = 'tiny num m1 ' + cls(minDiff(c)); me1.textContent = minTxt(c); }
         flash(row, c.price - (d.old?.[c.id] ?? c.price));
@@ -359,7 +363,7 @@
   function paintPrice(c) {
     const px = $('#co-px'), ch = $('#co-ch'); if (!px) return;
     const diff = c.price - c.day_open, p = dayCh(c);
-    px.textContent = P(c.price);
+    px.textContent = PX(c);
     ch.className = 'small num ' + cls(diff);
     const md = minDiff(c);
     ch.innerHTML = `오늘 ${arrow(diff)} ${P(Math.abs(diff))} (${pct(p)}) <span class="${cls(md)}" style="margin-left:8px">· 1분 ${md ? arrow(md) + ' ' + P(Math.abs(md)) : '변화 없음'}</span>`;
@@ -402,13 +406,13 @@
       box.innerHTML = S.realized ? `<div class="card" style="margin-top:12px"><div class="row between small"><span class="muted">이 회사 실현 손익</span><b class="num ${cls(S.realized)}">${signP(S.realized)}</b></div></div>` : '';
       return;
     }
-    const value = c.price * h.qty, profit = value - h.cost, p = h.cost ? profit / h.cost * 100 : 0;
+    const value = Math.round(c.price * h.qty), profit = value - h.cost, p = h.cost ? profit / h.cost * 100 : 0;
     box.innerHTML = `<div class="card" style="margin-top:12px">
-      <div class="row between"><b>내 주식</b><span class="small muted num">${h.qty.toLocaleString()}주 보유</span></div>
+      <div class="row between"><b>내 주식</b><span class="small muted num">${qtyTxt(h.qty)}주 보유</span></div>
       <div class="profit-big num" style="margin-top:6px">${P(value)}</div>
       <div class="num ${cls(profit)}" style="font-weight:700">${profitTxt(profit, p)}</div>
       <dl class="kv small" style="margin:12px 0 0">
-        <dt>보유 수량</dt><dd class="num">${h.qty.toLocaleString()}주</dd>
+        <dt>보유 수량</dt><dd class="num">${qtyTxt(h.qty)}주</dd>
         <dt>평균 매수가</dt><dd class="num">${P(h.avg)}</dd>
         <dt>총 투자금</dt><dd class="num">${P(h.cost)}</dd>
         <dt>평가금액</dt><dd class="num">${P(value)}</dd>
@@ -422,10 +426,10 @@
     [...S.trades].sort((x, y) => x.id - y.id).forEach(t => { nth[t.id] = t.side === 'buy' ? ++b : ++s; });
     box.innerHTML = S.trades.map(t => t.side === 'buy'
       ? `<div class="item" style="cursor:default"><div class="ico" style="background:#ffecec">🛒</div>
-          <div class="grow"><div class="t">${nth[t.id]}차 매수 · ${t.qty.toLocaleString()}주</div><div class="s">${dt(t.created_at)} · 1주 ${P(t.price)}</div></div>
+          <div class="grow"><div class="t">${nth[t.id]}차 매수 · ${qtyTxt(t.qty)}주</div><div class="s">${dt(t.created_at)} · 1주 ${PX({ fund: CV.s && company(CV.s.id)?.fund, price: t.price })}</div></div>
           <div class="amt num up">${P(t.amount)}</div></div>`
       : `<div class="item" style="cursor:default"><div class="ico" style="background:#e9f0ff">💰</div>
-          <div class="grow"><div class="t">${nth[t.id]}차 매도 · ${t.qty.toLocaleString()}주</div><div class="s">${dt(t.created_at)} · 1주 ${P(t.price)}${t.tax ? ` · 거래세 ${P(t.tax)}` : ''}</div></div>
+          <div class="grow"><div class="t">${nth[t.id]}차 매도 · ${qtyTxt(t.qty)}주</div><div class="s">${dt(t.created_at)} · 1주 ${PX({ fund: CV.s && company(CV.s.id)?.fund, price: t.price })}${t.tax ? ` · 거래세 ${P(t.tax)}` : ''}</div></div>
           <div class="right"><div class="amt num down">${P(t.amount - t.tax)}</div><div class="tiny num ${cls(t.realized)}" style="font-weight:600">손익 ${signP(t.realized)}</div></div></div>`).join('');
   }
   function paintInfo(c) {
@@ -453,14 +457,14 @@
 
   // ---------- 주문 상자 ----------
   const SELL_TAX = 0.002;
-  const maxQty = c => CV.side === 'buy' ? Math.floor(balance() / c.price) : (CV.s?.hold?.qty || 0);
+  const maxQty = c => CV.side === 'buy' ? (c.fund ? Math.floor(balance() / c.price * 100 + 1e-6) / 100 : Math.floor(balance() / c.price)) : (CV.s?.hold?.qty || 0);
   function buildTrade(c) {
     const box = $('#co-trade'); if (!box) return;
     box.innerHTML = `<div class="seg" id="tr-side"><button data-s="buy">매수 (사기)</button><button data-s="sell">매도 (팔기)</button></div>
-      <div class="field" style="margin:14px 0 8px"><label>수량 (주)</label>
-        <input class="input big num" id="tr-qty" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+      <div class="field" style="margin:14px 0 8px"><label>수량 (주)${c.fund ? ' · 0.01주 단위로 살 수 있어요' : ''}</label>
+        <input class="input big num" id="tr-qty" inputmode="${c.fund ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="0"></div>
       <div class="chips" id="tr-quick" style="margin-bottom:12px">
-        <button class="chip" data-q="1">+1</button><button class="chip" data-q="10">+10</button><button class="chip" data-q="100">+100</button>
+        ${(c.fund ? ['0.01', '0.1', '1', '10'] : ['1', '10', '100']).map(q => `<button class="chip" data-q="${q}">+${q}</button>`).join('')}
         <button class="chip" data-q="max">최대</button><button class="chip" data-q="clear">지우기</button></div>
       <dl class="kv small" id="tr-sum" style="margin:0 0 12px"></dl>
       <div class="hint" id="tr-hint" style="margin:-4px 2px 10px"></div>
@@ -469,13 +473,17 @@
     $('#tr-side').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; CV.side = b.dataset.s; inp.value = ''; updateSum(company(c.id)); });
     $('#tr-quick').addEventListener('click', e => {
       const b = e.target.closest('[data-q]'); if (!b) return;
-      const cc = company(c.id), cur = parseInt(inp.value, 10) || 0, q = b.dataset.q;
+      const cc = company(c.id), cur = parseQty(inp.value, cc), q = b.dataset.q;
       if (q === 'clear') inp.value = '';
       else if (q === 'max') { const m = maxQty(cc); inp.value = m > 0 ? m : ''; if (m <= 0) toast(CV.side === 'buy' ? '현금이 부족해서 1주도 살 수 없어요' : '팔 수 있는 주식이 없어요', 'err'); }
-      else inp.value = cur + Number(q);
+      else inp.value = cc.fund ? String(Math.round((cur + Number(q)) * 100) / 100) : cur + Number(q);
       updateSum(cc);
     });
-    inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').replace(/^0+/, ''); updateSum(company(c.id)); });
+    inp.addEventListener('input', () => {
+      if (c.fund) { let v = inp.value.replace(/[^\d.]/g, ''); const i = v.indexOf('.'); if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 2); inp.value = v.replace(/^0+(?=\d)/, ''); }
+      else inp.value = inp.value.replace(/\D/g, '').replace(/^0+/, '');
+      updateSum(company(c.id));
+    });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') $('#tr-go').click(); });
     $('#tr-go').onclick = () => submitTrade(company(c.id));
     updateSum(c);
@@ -484,13 +492,13 @@
     const sum = $('#tr-sum'), btn = $('#tr-go'); if (!sum || !btn || !c) return;
     const buy = CV.side === 'buy';
     $$('#tr-side [data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === CV.side));
-    const q = parseInt($('#tr-qty').value, 10) || 0, max = maxQty(c), gross = c.price * q;
-    let html = `<dt>1주 가격</dt><dd class="num">${P(c.price)}</dd><dt>주문 수량</dt><dd class="num">${q.toLocaleString()}주</dd>`;
+    const q = parseQty($('#tr-qty').value, c), max = maxQty(c), gross = Math.round(c.price * q);
+    let html = `<dt>1주 가격</dt><dd class="num">${PX(c)}</dd><dt>주문 수량</dt><dd class="num">${qtyTxt(q)}주</dd>`;
     let hint = '';
     if (buy) {
       html += `<dt>주문 금액</dt><dd class="num">${P(gross)}</dd><dt>내 현금</dt><dd class="num">${P(balance())}</dd>
         <dt>매수 후 현금</dt><dd class="num">${P(balance() - gross)}</dd>`;
-      hint = `최대 ${max.toLocaleString()}주까지 살 수 있어요 · 매수 수수료는 없어요`;
+      hint = `최대 ${qtyTxt(max)}주까지 살 수 있어요 · 매수 수수료는 없어요`;
     } else {
       const h = CV.s?.hold, tax = Math.floor(gross * SELL_TAX);
       const costPart = h && h.qty ? (q >= h.qty ? h.cost : Math.round(h.cost * q / h.qty)) : 0;
@@ -498,27 +506,27 @@
       html += `<dt>판매 금액</dt><dd class="num">${P(gross)}</dd><dt>거래세 (0.2%)</dt><dd class="num">-${P(tax)}</dd>
         <dt>받을 금액</dt><dd class="num">${P(gross - tax)}</dd>
         ${q && h ? `<dt>예상 수익</dt><dd class="num ${cls(exp)}">${arrow(exp)} ${signP(exp)}</dd>` : ''}`;
-      hint = max ? `보유 ${max.toLocaleString()}주 중에서 팔 수 있어요 · 거래세는 나라 금고(국고)로 가요` : '아직 이 회사 주식이 없어요';
+      hint = max ? `보유 ${qtyTxt(max)}주 중에서 팔 수 있어요 · 거래세는 나라 금고(국고)로 가요` : '아직 이 회사 주식이 없어요';
     }
     sum.innerHTML = html;
     const over = q > max;
-    $('#tr-hint').innerHTML = over ? `<span class="up">${buy ? '현금이 부족해요' : '가진 수량보다 많아요'} (최대 ${max.toLocaleString()}주)</span>` : esc(hint);
+    $('#tr-hint').innerHTML = over ? `<span class="up">${buy ? '현금이 부족해요' : '가진 수량보다 많아요'} (최대 ${qtyTxt(max)}주)</span>` : esc(hint);
     btn.className = 'btn ' + (buy ? 'red' : 'blue');
-    btn.textContent = q ? `${q.toLocaleString()}주 ${buy ? '사기' : '팔기'}` : (buy ? '매수하기' : '매도하기');
+    btn.textContent = q ? `${qtyTxt(q)}주 ${buy ? '사기' : '팔기'}` : (buy ? '매수하기' : '매도하기');
     btn.disabled = !q || over;
   }
   async function submitTrade(c) {
     if (!c) return;
-    const q = parseInt($('#tr-qty')?.value, 10) || 0;
+    const q = parseQty($('#tr-qty')?.value, c);
     if (!q) return toast('수량을 입력해 주세요', 'err');
     const buy = CV.side === 'buy', S = CV.s;
-    const est = buy ? c.price * q : c.price * q - Math.floor(c.price * q * SELL_TAX);
-    const r = await askPin(`${c.name} ${q.toLocaleString()}주 ${buy ? '매수' : '매도'}`,
+    const g = Math.round(c.price * q), est = buy ? g : g - Math.floor(g * SELL_TAX);
+    const r = await askPin(`${c.name} ${qtyTxt(q)}주 ${buy ? '매수' : '매도'}`,
       pin => post(buy ? '/market/buy' : '/market/sell', { company_id: c.id, qty: q, pin }),
       `${buy ? '약' : '받을 금액 약'} ${P(est)} · 가격은 주문하는 순간 기준이에요`);
     if (!r) return;
-    if (buy) toast(`${c.name} ${r.qty}주를 1주 ${P(r.price)}에 샀어요 (${P(r.amount)})`, 'ok');
-    else toast(`${c.name} ${r.qty}주를 팔았어요 · ${P(r.gross - r.tax)} 입금 · 손익 ${signP(r.realized)}`, 'ok');
+    if (buy) toast(`${c.name} ${qtyTxt(r.qty)}주를 1주 ${PX({ fund: c.fund, price: r.price })}에 샀어요 (${P(r.amount)})`, 'ok');
+    else toast(`${c.name} ${qtyTxt(r.qty)}주를 팔았어요 · ${P(r.gross - r.tax)} 입금 · 손익 ${signP(r.realized)}`, 'ok');
     await loadMe().catch(() => {});
     if (CV.s !== S) return;
     const inp = $('#tr-qty'); if (inp) inp.value = '';

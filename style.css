@@ -195,3 +195,13 @@ h2.sec a, h2.sec button.link { font-size: 13px; color: var(--sub); font-weight: 
   .page { padding: 20px 48px 32px; }
   .rate-grid { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* 뽑기 카드 (홈) */
+.gacha-card { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 14px 16px; border: 0; border-radius: var(--radius); cursor: pointer; text-align: left;
+  background: linear-gradient(135deg, #ffb340, #ff5e7e); color: #fff; box-shadow: var(--shadow); }
+.gacha-card .gc-ic { font-size: 30px; flex: none; }
+.gacha-card .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gacha-card b { font-size: 16px; }
+.gacha-card .small { opacity: .92; }
+.gacha-card .gc-go { flex: none; background: rgba(255,255,255,.25); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 13px; }
+.gacha-card:active { transform: scale(.98); }

@@ -20,7 +20,7 @@
 
   const KIND = {
     init: '시작', issue: '발행', grant: '지급', collect: '회수', interest: '이자 지급', tax_interest: '이자세', tax_trade: '거래세',
-    attendance: '출석 보상', loan_out: '대출 실행', loan_repay: '대출 상환', early_close: '중도해지 회수',
+    attendance: '출석 보상', loan_out: '대출 실행', loan_repay: '대출 상환', early_close: '중도해지 회수', gacha: '뽑기',
   };
   const INCOME = { tax_interest: '이자세', tax_trade: '거래세', loan_repay: '대출 상환', early_close: '중도해지 회수', collect: '회수', issue: '발행·시작' };
   const SPEND = { grant: '관리자 지급', interest: '이자 지급', attendance: '출석 보상', loan_out: '대출 실행' };

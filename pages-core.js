@@ -3,7 +3,34 @@
   const { $, $$, esc, P, signP, cls, dt, day, debounce, state, get, post, toast, modal, confirmBox, askPin, page, go, loadMe } = Paylo;
 
   const KIND_ICON = { transfer_out: '💸', transfer_in: '💰', interest: '🌱', product_open: '🏦', product_pay: '🏦', product_mature: '🎉', product_close: '🏦',
-    loan: '💳', loan_repay: '💳', stock_buy: '📈', stock_sell: '📉', attendance: '🎁', admin_grant: '🎁', admin_collect: '↩️' };
+    loan: '💳', loan_repay: '💳', stock_buy: '📈', stock_sell: '📉', attendance: '🎁', admin_grant: '🎁', admin_collect: '↩️', gacha: '🎰', gacha_win: '🎰' };
+
+  // ---------- 뽑기 (10,000P → 5,000P ~ 15,000P) ----------
+  const GACHA_COST = 10000;
+  async function playGacha() {
+    if ((state.me?.totals?.balance || 0) < GACHA_COST) return toast(`잔액이 부족해요. 뽑기는 ${P(GACHA_COST)}이 필요해요`, 'err');
+    const r = await askPin(`🎰 뽑기 ${P(GACHA_COST)}`, pin => post('/gacha', { pin }), '5,000P ~ 15,000P 사이에서 무작위로 나와요');
+    if (!r) return;
+    const m = modal(`<div class="center">
+        <div style="font-size:44px;margin:4px 0 6px" id="gc-ic">🎰</div>
+        <div class="muted small">뽑는 중…</div>
+        <div class="num" id="gc-v" style="font-size:38px;font-weight:900;margin:8px 0 4px">0P</div>
+        <div class="num small" id="gc-net" style="font-weight:700;min-height:20px"></div>
+        <div class="btns" style="margin-top:16px"><button class="btn gray" data-close>닫기</button><button class="btn" id="gc-again">한 번 더</button></div>
+      </div>`);
+    const v = $('#gc-v', m.el), started = performance.now(), dur = 1200;
+    const spin = now => {
+      if (!v.isConnected) return;
+      const k = Math.min(1, (now - started) / dur);
+      if (k < 1) { v.textContent = P(5000 + Math.floor(Math.random() * 101) * 100); requestAnimationFrame(spin); return; }
+      v.textContent = P(r.prize);
+      $('.muted', m.el).textContent = r.net > 0 ? '축하해요! 이득이에요 🎉' : r.net < 0 ? '아쉬워요… 다음엔 꼭! 😢' : '본전이에요 😅';
+      $('#gc-ic', m.el).textContent = r.net >= 3000 ? '🎉' : r.net > 0 ? '😄' : r.net < 0 ? '😢' : '😅';
+      const n = $('#gc-net', m.el); n.className = 'num small ' + cls(r.net); n.textContent = `10,000P → ${P(r.prize)} (${signP(r.net)})`;
+    };
+    requestAnimationFrame(spin);
+    $('#gc-again', m.el).onclick = async () => { m.close(); await loadMe().catch(() => {}); playGacha(); };
+  }
 
   // ---------- 영수증 ----------
   async function showReceipt(id) {
@@ -156,6 +183,11 @@
           <a class="stat" href="#/bank/loan"><div class="k">대출</div><div class="v num ${t.loans ? 'up' : ''}">${t.loans ? '-' : ''}${P(t.loans)}</div></a>
           <a class="stat" href="#/ranking"><div class="k">총자산</div><div class="v num">${P(t.total)}</div></a>
         </div>
+        <button class="gacha-card" id="gacha">
+          <span class="gc-ic">🎰</span>
+          <span class="grow"><b>뽑기</b><span class="small">${P(GACHA_COST)}을 내면 5,000P ~ 15,000P가 나와요</span></span>
+          <span class="gc-go">뽑기 ›</span>
+        </button>
         <div class="quick">
           <button id="attend" class="${me.attendedToday ? 'done' : ''}"><span class="ic">🎁</span>${me.attendedToday ? '출석 완료' : '출석 +50P'}</button>
           <a href="#/history"><span class="ic">🧾</span>거래 내역</a>
@@ -166,6 +198,7 @@
         <div class="list" id="recent">${recent.length ? recent.map(ledgerItem).join('') : '<div class="empty">아직 거래가 없어요</div>'}</div>`;
       bindReceipts(el);
       $('#copy', el).onclick = () => { navigator.clipboard?.writeText(me.user.account_no); toast('계좌번호를 복사했어요'); };
+      $('#gacha', el).onclick = () => playGacha();
       $('#attend', el).onclick = async () => {
         if (state.me.attendedToday) return toast('오늘은 이미 출석했어요. 내일 또 와요!');
         try { await post('/attend'); toast('🎁 출석 보상 50P를 받았어요!', 'ok'); Paylo.render(); }

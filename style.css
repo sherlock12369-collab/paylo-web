@@ -183,3 +183,15 @@ h2.sec a, h2.sec button.link { font-size: 13px; color: var(--sub); font-weight: 
 .brand span { color: var(--brand); }
 .tagline { text-align: center; color: var(--sub); margin-bottom: 26px; font-size: 14px; }
 .acc-show { text-align: center; font-size: 42px; font-weight: 900; letter-spacing: 6px; color: var(--brand); margin: 10px 0; }
+
+/* 넓은 화면(PC · 태블릿)에서는 화면 폭에 맞춰 넓게 */
+@media (min-width: 760px) {
+  #app, .tabbar { max-width: 720px; }
+  .page { padding: 16px 24px 28px; }
+  .stats { grid-template-columns: repeat(4, 1fr); }
+  .toasts { max-width: 520px; }
+}
+@media (min-width: 1100px) {
+  #app, .tabbar { max-width: 960px; }
+  .rate-grid { grid-template-columns: repeat(4, 1fr); }
+}

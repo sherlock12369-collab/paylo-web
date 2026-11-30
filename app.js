@@ -166,8 +166,10 @@
     return state.me;
   }
   async function loadMarket() { state.market = await get('/market'); return state.market; }
-  const company = id => state.market && state.market.companies.find(c => c.id === Number(id));
-  const sectorLabel = key => { const s = state.market?.sectors?.[key]; return s ? s.emoji + ' ' + s.name : key; };
+  // 회사 + 지수펀드(id -1 페이피, -2 페이닥)
+  const allCos = m => [...(m?.companies || []), ...(m?.funds || [])];
+  const company = id => state.market && allCos(state.market).find(c => c.id === Number(id));
+  const sectorLabel = key => { if (key === 'index') return '📈 지수펀드'; const s = state.market?.sectors?.[key]; return s ? s.emoji + ' ' + s.name : key; };
 
   // ---------- 실시간 ----------
   // 실시간 연결(EventSource)을 먼저 쓰고, 인터넷 주소(터널)처럼 막히는 환경이면 15초마다 직접 확인(폴링)으로 바꿈
@@ -183,9 +185,10 @@
     const poll = async () => {
       try {
         const m = await get('/market');
-        if (state.market && m.companies.some(c => company(c.id)?.price !== c.price)) {
-          handle({ type: 'tick', t: Date.now(), prices: Object.fromEntries(m.companies.map(c => [c.id, c.price])),
-            dayOpen: Object.fromEntries(m.companies.map(c => [c.id, c.day_open])), prev: Object.fromEntries(m.companies.map(c => [c.id, c.prev])), indices: m.indices, indexOpen: m.indexOpen });
+        const list = allCos(m);
+        if (state.market && list.some(c => company(c.id)?.price !== c.price)) {
+          handle({ type: 'tick', t: Date.now(), prices: Object.fromEntries(list.map(c => [c.id, c.price])),
+            dayOpen: Object.fromEntries(list.map(c => [c.id, c.day_open])), prev: Object.fromEntries(list.map(c => [c.id, c.prev])), indices: m.indices, indexOpen: m.indexOpen });
         }
         const news = await get('/news?limit=5');
         if (lastNews !== null) for (const n of news.filter(n => n.id > lastNews).reverse()) handle({ type: 'news', news: n });
@@ -203,7 +206,7 @@
     {
       if (d.type === 'tick' && state.market) {
         const old = {};
-        for (const c of state.market.companies) { old[c.id] = c.price; if (d.prices[c.id] != null) { c.price = d.prices[c.id]; c.prev = d.prev?.[c.id] ?? old[c.id]; } if (d.dayOpen && d.dayOpen[c.id] != null) c.day_open = d.dayOpen[c.id]; }
+        for (const c of allCos(state.market)) { old[c.id] = c.price; if (d.prices[c.id] != null) { c.price = d.prices[c.id]; c.prev = d.prev?.[c.id] ?? old[c.id]; } if (d.dayOpen && d.dayOpen[c.id] != null) c.day_open = d.dayOpen[c.id]; }
         state.market.indices = d.indices; if (d.indexOpen) state.market.indexOpen = d.indexOpen;
         d.old = old;
         refreshTicker();

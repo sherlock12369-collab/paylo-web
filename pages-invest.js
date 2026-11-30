@@ -180,9 +180,11 @@
     const m = modal(`<div class="row between"><h3 style="margin:0">${name} 지수</h3><button class="link small" data-close>닫기 ✕</button></div>
       <p class="tiny muted" style="margin:6px 0 10px;line-height:1.5">${code === 'PAYPI' ? '페이피는 크고 안정적인 회사들이 모인 시장이에요 (코스피처럼).' : '페이닥은 작고 변동이 큰 회사들이 모인 시장이에요 (코스닥처럼).'} 기준값은 1,000이에요.</p>
       <div class="big-price num" id="im-v"></div><div class="small num" id="im-ch"></div>
-      <div class="chart-box" style="box-shadow:none;padding:8px 0 0"><canvas id="im-canvas"></canvas>${rangesHtml('1d')}</div>`,
+      <div class="chart-box" style="box-shadow:none;padding:8px 0 0"><canvas id="im-canvas"></canvas>${rangesHtml('1d')}</div>
+      <button class="btn" id="im-invest" style="margin-top:12px">📈 ${name} 지수펀드에 투자하기</button>`,
     { onClose: () => { if (IV.idxModal === IM) IV.idxModal = null; } });
     IM.canvas = $('#im-canvas', m.el);
+    $('#im-invest', m.el).onclick = () => { const f = (state.market.funds || []).find(x => x.code === code); m.close(); if (f) go('/company/' + f.id); };
     IM.paint = () => {
       const { v, ch } = idxVals(code);
       const ve = $('#im-v', m.el), ce = $('#im-ch', m.el); if (!ve) return;
@@ -220,7 +222,10 @@
         <div class="idx-cards">${['PAYPI', 'PAYDAQ'].map(code => `<div class="idx" data-code="${code}">
           <div class="n">${MK[code]} <span class="faint" style="font-weight:500">${code === 'PAYPI' ? '대형·안정' : '소형·변동 큼'}</span></div>
           <div class="v num" data-v></div><div class="small num" data-ch></div><canvas></canvas></div>`).join('')}</div>
-        <p class="tiny faint" style="line-height:1.55;margin:10px 2px 0">모든 회사는 1,000P에서 시작했어요. 주가는 1분마다 움직이고, 뉴스는 5분마다 나와요. 뉴스 효과는 약 3분에 걸쳐 천천히 반영되니 먼저 읽고 판단하면 유리해요!</p>
+        <h2 class="sec">📈 지수펀드</h2>
+        <div class="list" id="fund-list">${(m.funds || []).map(coRowHtml).join('')}</div>
+        <p class="tiny faint" style="line-height:1.55;margin:8px 2px 0">지수펀드는 페이피·페이닥 지수를 그대로 따라가요. 1주 가격 = 지수 값이라서, 회사 하나를 고르기 어려울 때 시장 전체에 나눠 투자할 수 있어요.</p>
+        <p class="tiny faint" style="line-height:1.55;margin:10px 2px 0">모든 회사는 1,000P에서 시작했어요. 주가는 1분마다 움직이고, 뉴스는 5분마다 2~4개씩 나와요. 뉴스 효과는 약 3분에 걸쳐 천천히 반영되니 먼저 읽고 판단하면 유리해요!</p>
         <h2 class="sec">📰 최신 뉴스 <a href="#/news">기사 코너 ›</a></h2>
         <div class="list" id="inv-news">${news.length ? news.map(n => newsItemHtml(n)).join('') : '<div class="empty">아직 뉴스가 없어요</div>'}</div>
         <h2 class="sec">회사 목록</h2>
@@ -246,7 +251,7 @@
         after();
       });
       segBind('#iv-mk', 'mk', paintCos); segBind('#iv-sec', 'sector', paintCos); segBind('#iv-sort', 'sort', paintCos);
-      $('#co-list').addEventListener('click', e => { const r = e.target.closest('.co-row'); if (r) go('/company/' + r.dataset.id); });
+      for (const id of ['#co-list', '#fund-list']) $(id).addEventListener('click', e => { const r = e.target.closest('.co-row'); if (r) go('/company/' + r.dataset.id); });
     },
     onTick(d) {
       for (const code of ['PAYPI', 'PAYDAQ']) {
@@ -255,7 +260,7 @@
       }
       const IM = IV.idxModal;
       if (IM && IM.canvas?.isConnected && IM.pts && d.indices?.[IM.code] != null) { appendPoint(IM.pts, d.t, d.indices[IM.code], IM.range); IM.paint(); }
-      for (const row of $$('#co-list .co-row')) {
+      for (const row of $$('#co-list .co-row, #fund-list .co-row')) {
         const c = company(row.dataset.id); if (!c) continue;
         const ch = dayCh(c);
         $('.px', row).textContent = P(c.price);
@@ -426,6 +431,16 @@
   function paintInfo(c) {
     const box = $('#co-info'); if (!box) return;
     const sp = c.start_price || 1000, x = (c.price - sp) / sp * 100;
+    if (c.fund) {
+      const n = state.market.companies.filter(k => k.market === c.market).length;
+      box.innerHTML = `<dt>따라가는 지수</dt><dd>${MK[c.market]} (${esc(c.market)})</dd>
+        <dt>담긴 회사</dt><dd class="num">${n}곳</dd>
+        <dt>1주 가격</dt><dd>지수 값 (소수점 반올림)</dd>
+        <dt>오늘 시가</dt><dd class="num">${P(c.day_open)}</dd>
+        <dt>기준값</dt><dd class="num">${P(sp)}</dd>
+        <dt>기준 대비</dt><dd class="num ${cls(x)}">${chTxt(x)}</dd>`;
+      return;
+    }
     box.innerHTML = `<dt>시장</dt><dd>${MK[c.market] || esc(c.market)} (${esc(c.market)})</dd>
       <dt>분야</dt><dd>${esc(sectorLabel(c.sector))}</dd>
       <dt>변동성</dt><dd>${esc(volName(c.vol))}</dd>
@@ -523,7 +538,7 @@
       el.innerHTML = `<div style="text-align:center;padding:10px 0 10px;border-bottom:3px double var(--ink);margin-bottom:6px">
           <div style="font-family:Georgia,'Batang','Nanum Myeongjo',serif;font-size:27px;font-weight:900;letter-spacing:-.5px">📰 Paylo 경제신문</div>
           <div class="tiny muted" style="margin-top:4px">${day(Date.now())} · 우리 가족 투자 소식</div></div>
-        <p class="tiny faint" style="line-height:1.55;margin:0 2px 12px;text-align:center">기사는 5분마다 새로 나와요. 기사 내용은 약 3분에 걸쳐 주가에 반영되니, 먼저 읽고 좋은 소식인지 나쁜 소식인지 직접 판단해 보세요!</p>
+        <p class="tiny faint" style="line-height:1.55;margin:0 2px 12px;text-align:center">기사는 5분마다 2~4개씩 새로 나와요. 기사 내용은 약 3분에 걸쳐 주가에 반영되니, 먼저 읽고 좋은 소식인지 나쁜 소식인지 직접 판단해 보세요!</p>
         <input class="input" id="nw-q" placeholder="🔍 기사 검색 (회사 이름, 단어…)" value="${esc(NV.q)}">
         <div class="chips" id="nw-sec" style="margin:10px 0 12px"><button class="chip ${NV.sector ? '' : 'on'}" data-k="">전체</button>${Object.entries(state.market.sectors).map(([k, s]) => `<button class="chip ${NV.sector === k ? 'on' : ''}" data-k="${k}">${s.emoji} ${esc(s.name)}</button>`).join('')}</div>
         <div class="list" id="nw-list"><div class="empty">불러오는 중…</div></div>

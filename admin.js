@@ -576,7 +576,7 @@
       e.preventDefault();
       const n = Number(sf.n.value);
       if (!Number.isInteger(n) || n < 1 || n > 60) return toast('1~60 사이 정수로 입력하세요', 'err');
-      busy($('button', sf), async () => { const r = await post('/admin/settings', { news_every_min: n }); toast(`이제 ${r.news_every_min}분마다 뉴스가 나와요`, 'ok'); });
+      busy($('button', sf), async () => { const r = await post('/admin/settings', { news_every_min: n }); toast(`이제 ${r.news_every_min}분마다 뉴스가 2~4개씩 나와요`, 'ok'); });
     };
   };
 

@@ -456,7 +456,7 @@
   }
 
   // ---------- 주문 상자 ----------
-  const SELL_TAX = 0.002;
+  const sellTax = () => state.market?.tradeTax ?? 0.002; // 거래세는 법으로 바뀜
   const maxQty = c => CV.side === 'buy' ? (c.fund ? Math.floor(balance() / c.price * 100 + 1e-6) / 100 : Math.floor(balance() / c.price)) : (CV.s?.hold?.qty || 0);
   function buildTrade(c) {
     const box = $('#co-trade'); if (!box) return;
@@ -500,10 +500,10 @@
         <dt>매수 후 현금</dt><dd class="num">${P(balance() - gross)}</dd>`;
       hint = `최대 ${qtyTxt(max)}주까지 살 수 있어요 · 매수 수수료는 없어요`;
     } else {
-      const h = CV.s?.hold, tax = Math.floor(gross * SELL_TAX);
+      const h = CV.s?.hold, tax = Math.floor(gross * sellTax());
       const costPart = h && h.qty ? (q >= h.qty ? h.cost : Math.round(h.cost * q / h.qty)) : 0;
       const exp = gross - tax - costPart;
-      html += `<dt>판매 금액</dt><dd class="num">${P(gross)}</dd><dt>거래세 (0.2%)</dt><dd class="num">-${P(tax)}</dd>
+      html += `<dt>판매 금액</dt><dd class="num">${P(gross)}</dd><dt>거래세 (${+(sellTax() * 100).toFixed(2)}%)</dt><dd class="num">-${P(tax)}</dd>
         <dt>받을 금액</dt><dd class="num">${P(gross - tax)}</dd>
         ${q && h ? `<dt>예상 수익</dt><dd class="num ${cls(exp)}">${arrow(exp)} ${signP(exp)}</dd>` : ''}`;
       hint = max ? `보유 ${qtyTxt(max)}주 중에서 팔 수 있어요 · 거래세는 나라 금고(국고)로 가요` : '아직 이 회사 주식이 없어요';
@@ -520,7 +520,7 @@
     const q = parseQty($('#tr-qty')?.value, c);
     if (!q) return toast('수량을 입력해 주세요', 'err');
     const buy = CV.side === 'buy', S = CV.s;
-    const g = Math.round(c.price * q), est = buy ? g : g - Math.floor(g * SELL_TAX);
+    const g = Math.round(c.price * q), est = buy ? g : g - Math.floor(g * sellTax());
     const r = await askPin(`${c.name} ${qtyTxt(q)}주 ${buy ? '매수' : '매도'}`,
       pin => post(buy ? '/market/buy' : '/market/sell', { company_id: c.id, qty: q, pin }),
       `${buy ? '약' : '받을 금액 약'} ${P(est)} · 가격은 주문하는 순간 기준이에요`);

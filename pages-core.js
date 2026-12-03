@@ -191,7 +191,7 @@
           <span class="gc-go">뽑기 ›</span>
         </button>
         <div class="quick">
-          <button id="attend" class="${me.attendedToday ? 'done' : ''}"><span class="ic">🎁</span>${me.attendedToday ? '출석 완료' : '출석 +50P'}</button>
+          <button id="attend" class="${me.attendedToday ? 'done' : ''}"><span class="ic">🎁</span>${me.attendedToday ? '출석 완료' : '출석 +' + P(me.attend ?? 50)}</button>
           <a href="#/history"><span class="ic">🧾</span>거래 내역</a>
           <a href="#/news"><span class="ic">📰</span>뉴스</a>
           <a href="#/ranking"><span class="ic">🏆</span>랭킹</a>
@@ -203,7 +203,7 @@
       $('#gacha', el).onclick = () => playGacha();
       $('#attend', el).onclick = async () => {
         if (state.me.attendedToday) return toast('오늘은 이미 출석했어요. 내일 또 와요!');
-        try { await post('/attend'); toast('🎁 출석 보상 50P를 받았어요!', 'ok'); Paylo.render(); }
+        try { const r = await post('/attend'); toast(`🎁 출석 보상 ${P(r.reward)}를 받았어요!`, 'ok'); Paylo.render(); }
         catch (e) { toast(e.message, 'err'); }
       };
     },
@@ -317,9 +317,10 @@
           ${item('#/requests', '📩', '결제 요청', '받은 요청 · 보낸 요청 · 더치페이', me.pendingRequests ? `<span class="badge" style="position:static;margin-right:6px">${me.pendingRequests}</span>` : '')}
           ${item('#/history', '🧾', '거래 내역', '영수증 보기')}
           ${item('#/news', '📰', 'Paylo 경제신문', '기사 읽고 투자 판단하기')}
-          ${item('#/ranking', '🏆', '랭킹', '가족 총자산 순위')}
+          ${item('#/gov', '🏛️', '국회 · 선거', '투표 · 법안 · 세금')}
+          ${item('#/ranking', '🏆', '랭킹', '99명 총자산 순위')}
           ${item('#/analysis', '📊', '소비 분석', '이번 달 돈의 흐름')}
-          ${item('#/bank/loan', '💳', '대출', '월 12% · 매주 복리')}
+          ${item('#/bank/loan', '💳', '대출', '매주 복리')}
         </div>
         <h2 class="sec">계정</h2>
         <div class="list">${state.viewAs ? '' : `<div class="item" id="logout"><div class="ico">🚪</div><div class="grow"><div class="t">로그아웃</div></div></div>`}</div>`;

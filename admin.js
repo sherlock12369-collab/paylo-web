@@ -13,7 +13,7 @@
 
   const KIND = {
     init: '시작', issue: '발행', grant: '지급', collect: '회수', interest: '이자 지급', tax_interest: '이자세', tax_trade: '거래세',
-    attendance: '출석 보상', loan_out: '대출 실행', loan_repay: '대출 상환', early_close: '중도해지 회수', gacha: '뽑기',
+    attendance: '출석 보상', loan_out: '대출 실행', loan_repay: '대출 상환', early_close: '중도해지 회수', gacha: '뽑기', burn: '돈 없애기', support: '전 국민 지원금', tax_wealth: '부자세',
   };
   const INCOME = { tax_interest: '이자세', tax_trade: '거래세', loan_repay: '대출 상환', early_close: '중도해지 회수', collect: '회수', issue: '발행·시작' };
   const SPEND = { grant: '관리자 지급', interest: '이자 지급', attendance: '출석 보상', loan_out: '대출 실행' };
@@ -104,7 +104,7 @@
   // ---------- 뼈대 ----------
   const PAGES = [
     ['dash', '📊', '대시보드'], ['live', '📺', '실시간 화면'], ['users', '👥', '사용자'], ['treasury', '🏦', '국고 기록'],
-    ['ledger', '🧾', '전체 거래'], ['invest', '📈', '투자 관리'], ['settings', '⚙️', '설정'],
+    ['ledger', '🧾', '전체 거래'], ['invest', '📈', '투자 관리'], ['bills', '🏛️', '국회 법안'], ['settings', '⚙️', '설정'],
   ];
   function shell() {
     root.innerHTML = `<div class="admin-wrap">
@@ -458,6 +458,22 @@
       if (!Number.isInteger(n) || n < 1 || n > 60) return toast('1~60 사이 정수로 입력하세요', 'err');
       busy($('button', sf), async () => { const r = await post('/admin/settings', { news_every_min: n }); toast(`이제 ${r.news_every_min}분마다 뉴스가 2~4개씩 나와요`, 'ok'); });
     };
+  };
+
+  // ---------- 국회 법안 ----------
+  R.bills = async main => {
+    const list = await get('/admin/bills');
+    main.innerHTML = `<h1 class="title">🏛️ 국회 법안</h1>
+      <p class="small muted" style="margin:-6px 2px 12px">국회와 대통령을 거쳐 온 법안이에요. 승인하면 바로 적용돼요. 새 기능은 복사해서 Claude에게 붙여넣으면 만들어 줘요.</p>
+      <div class="stack">${list.map(b => `<div class="card"><h3>${esc(b.title)}</h3>
+        ${b.text ? `<p style="white-space:pre-wrap">${esc(b.text)}</p>` : ''}
+        <p class="small muted">${esc(b.proposer)} 제안 · 찬성 ${b.yes} · 반대 ${b.no}</p>
+        <div class="btns">${b.text ? `<button class="btn ghost" data-copy="${b.id}">📋 복사</button>` : ''}
+          ${b.status === 'admin' ? `<button class="btn gray" data-no="${b.id}">거절</button><button class="btn" data-yes="${b.id}">승인</button>` : '<span class="muted small">승인함</span>'}</div></div>`).join('') || '<div class="card empty">온 법안이 없어요</div>'}</div>`;
+    $$('[data-copy]', main).forEach(b => b.onclick = () => navigator.clipboard.writeText('Paylo에 이 기능을 만들어 줘: ' + list.find(x => x.id === Number(b.dataset.copy)).text).then(() => toast('복사했어요', 'ok')));
+    const act = (b, id, yes) => busy(b, async () => { await post('/admin/bills/' + id, { yes }); toast(yes ? '승인했어요' : '거절했어요', 'ok'); route(); });
+    $$('[data-yes]', main).forEach(b => b.onclick = () => act(b, b.dataset.yes, true));
+    $$('[data-no]', main).forEach(b => b.onclick = () => act(b, b.dataset.no, false));
   };
 
   // ---------- 6. 설정 ----------

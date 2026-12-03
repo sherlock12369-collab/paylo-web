@@ -42,7 +42,7 @@
       <div class="list">${rows.map(r => `<div class="item ${r.id === myId() ? 'me-row' : ''}" style="cursor:default">
           <div class="rank-no ${r.rank <= 3 ? 'rank-' + r.rank : ''}">${r.rank <= 3 ? MEDAL[r.rank - 1] : r.rank}</div>
           <div class="grow"><div class="t ellipsis">${esc(r.name)} <span class="tiny muted" style="font-weight:500">${esc(r.masked)}</span>${r.id === myId() ? ' <span class="tiny" style="color:var(--brand)">나</span>' : ''}</div>
-            <div class="s">${rankSort === 'pct' ? `총자산 ${P(r.total)}` : `주식 ${P(r.stocks)}`}</div></div>
+            ${r.titles?.length ? `<div class="tiny" style="color:var(--brand)">${r.titles.map(esc).join(' ')}</div>` : ''}<div class="s">${rankSort === 'pct' ? `총자산 ${P(r.total)}` : `주식 ${P(r.stocks)}`}</div></div>
           <div>${metric(r)}</div>
         </div>`).join('')}</div>` : '<div class="empty">아직 순위에 오른 사람이 없어요</div>'}`;
     $$('[data-sort]', el).forEach(b => b.onclick = () => { rankSort = b.dataset.sort; renderRanking(el); });

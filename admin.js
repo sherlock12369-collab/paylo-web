@@ -13,7 +13,7 @@
 
   const KIND = {
     init: '시작', issue: '발행', grant: '지급', collect: '회수', interest: '이자 지급', tax_interest: '이자세', tax_trade: '거래세',
-    attendance: '출석 보상', loan_out: '대출 실행', loan_repay: '대출 상환', early_close: '중도해지 회수', gacha: '뽑기', burn: '돈 없애기', support: '전 국민 지원금', tax_wealth: '부자세',
+    attendance: '출석 보상', loan_out: '대출 실행', loan_repay: '대출 상환', early_close: '중도해지 회수', gacha: '뽑기', salary: '월급', fine: '벌금', land: '땅 · 건물', auction: '경매 수수료', found: '회사 세우기', burn: '돈 없애기', support: '전 국민 지원금', tax_wealth: '부자세',
   };
   const INCOME = { tax_interest: '이자세', tax_trade: '거래세', loan_repay: '대출 상환', early_close: '중도해지 회수', collect: '회수', issue: '발행·시작' };
   const SPEND = { grant: '관리자 지급', interest: '이자 지급', attendance: '출석 보상', loan_out: '대출 실행' };

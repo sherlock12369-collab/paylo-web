@@ -3,7 +3,7 @@
   const { $, $$, esc, dt, get, post, toast, modal, page } = window.Paylo;
   const ROLE = { president: '대통령', member: '국회의원' };
   const STATUS = { voting: '🗳️ 국회 투표 중', president: '✍️ 대통령 서명 기다림', admin: '📨 관리자 승인 기다림', passed: '✅ 시행됨', rejected: '❌ 통과 못 함', vetoed: '🚫 대통령이 거부함' };
-  const KINDS = { policy: '세금 · 이자율 바꾸기', support: '전 국민 지원금', issue: '국고 돈 찍기', burn: '국고 돈 없애기', impeach: '대통령 탄핵', feature: '새 기능 제안' };
+  const KINDS = { policy: '세금 · 이자율 바꾸기', support: '전 국민 지원금', issue: '국고 돈 찍기', burn: '국고 돈 없애기', salary: '월급 바꾸기', impeach: '대통령 탄핵', feature: '새 기능 제안' };
 
   async function act(el, url, body, msg) {
     try { await post(url, body); toast(msg, 'ok'); } catch (e) { toast(e.message, 'err'); }
@@ -83,6 +83,7 @@
         ? `<div class="field"><label>무엇을</label><select class="input" id="b-key">${options(g.policy.map(p => [p.key, `${p.name} (지금 ${p.text})`]))}</select></div>
            <div class="field"><label>얼마로 (% 또는 P, 숫자만)</label><input class="input" id="b-val" inputmode="decimal"></div>`
         : k === 'feature' ? '<div class="field"><label>어떤 기능이 있으면 좋을까요?</label><textarea class="input" id="b-text" maxlength="300"></textarea></div>'
+        : k === 'salary' ? `<div class="field"><label>직업</label><select class="input" id="b-job">${options(g.jobs.map(j => [j.id, `${j.name} (지금 ${j.salary}P)`]))}</select></div><div class="field"><label>매주 월급 (P)</label><input class="input num" id="b-amt" inputmode="numeric"></div>`
         : k === 'impeach' ? '<p class="muted small">국회의원 6명이 찬성하면 대통령을 다시 뽑아요.</p>'
         : `<div class="field"><label>${k === 'support' ? '한 사람당 금액 (P)' : '금액 (P)'}</label><input class="input num" id="b-amt" inputmode="numeric"></div>`;
     };
@@ -91,6 +92,7 @@
     $('#b-ok', m.el).onclick = () => {
       const k = kind.value;
       let data = { amount: Number(val('#b-amt').replace(/\D/g, '')) };
+      if (k === 'salary') data.job_id = Number(val('#b-job'));
       if (k === 'feature') data = { text: val('#b-text') };
       if (k === 'policy') {
         const p = g.policy.find(x => x.key === val('#b-key')), n = Number(val('#b-val'));

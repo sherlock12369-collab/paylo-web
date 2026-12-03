@@ -317,6 +317,7 @@
           ${item('#/requests', '📩', '결제 요청', '받은 요청 · 보낸 요청 · 더치페이', me.pendingRequests ? `<span class="badge" style="position:static;margin-right:6px">${me.pendingRequests}</span>` : '')}
           ${item('#/history', '🧾', '거래 내역', '영수증 보기')}
           ${item('#/news', '📰', 'Paylo 경제신문', '기사 읽고 투자 판단하기')}
+          ${item('#/town', '🏘️', '마을', '직업 · 경매 · 땅 · 내 회사 · 벌금')}
           ${item('#/gov', '🏛️', '국회 · 선거', '투표 · 법안 · 세금')}
           ${item('#/ranking', '🏆', '랭킹', '99명 총자산 순위')}
           ${item('#/analysis', '📊', '소비 분석', '이번 달 돈의 흐름')}

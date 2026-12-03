@@ -231,6 +231,7 @@
         <div class="stats4">
           <div class="stat"><div class="k">👥 사용자 수</div><div class="v num">${o.users.toLocaleString()}명</div></div>
           <div class="stat"><div class="k">💵 시중 현금</div><div class="v num">${P(o.cash)}</div></div>
+          <div class="stat"><div class="k">🪙 화폐가치 (처음 100)</div><div class="v num">${o.money}</div></div>
           <div class="stat"><div class="k">🐷 예·적금 총액</div><div class="v num">${P(o.savings)}</div></div>
           <div class="stat"><div class="k">💳 대출 잔액</div><div class="v num">${P(o.loans)}</div></div>
         </div>
@@ -380,7 +381,7 @@
 
   // ---------- 4. 전체 거래 ----------
   R.ledger = main => pagedTable(main, {
-    title: '전체 거래', sub: '모든 사용자의 거래 기록이에요.', url: '/admin/ledger',
+    title: '전체 거래', sub: '사용자들의 거래 기록이에요. (AI 주민 제외)', url: '/admin/ledger',
     head: '<th>시간</th><th>사용자</th><th>종류</th><th>내용</th><th>메모</th><th class="n">금액</th><th class="n">거래 후 잔액</th>',
     row: x => `<tr><td class="small muted">${dt(x.created_at)}</td><td><b>${esc(x.user_name)}</b></td><td><span class="tag">${esc(x.kind_name)}</span></td>
       <td class="wrap">${esc(x.title || '')}</td><td class="wrap small muted">${esc(x.memo || '')}</td>

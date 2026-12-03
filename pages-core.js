@@ -6,10 +6,11 @@
     loan: '💳', loan_repay: '💳', stock_buy: '📈', stock_sell: '📉', attendance: '🎁', admin_grant: '🎁', admin_collect: '↩️', gacha: '🎰', gacha_win: '🎰' };
 
   // ---------- 뽑기 (10,000P → 5,000P ~ 15,000P) ----------
-  const GACHA_COST = 10000;
+  const gachaOf = () => state.me?.gacha || { cost: 10000, min: 5000, max: 15000, step: 100 }; // 가격은 물가에 따라 바뀜
   async function playGacha() {
-    if ((state.me?.totals?.balance || 0) < GACHA_COST) return toast(`잔액이 부족해요. 뽑기는 ${P(GACHA_COST)}이 필요해요`, 'err');
-    const r = await askPin(`🎰 뽑기 ${P(GACHA_COST)}`, pin => post('/gacha', { pin }), '5,000P ~ 15,000P 사이에서 무작위로 나와요');
+    const g = gachaOf();
+    if ((state.me?.totals?.balance || 0) < g.cost) return toast(`잔액이 부족해요. 뽑기는 ${P(g.cost)}이 필요해요`, 'err');
+    const r = await askPin(`🎰 뽑기 ${P(g.cost)}`, pin => post('/gacha', { pin }), `${P(g.min)} ~ ${P(g.max)} 사이에서 무작위로 나와요`);
     if (!r) return;
     const m = modal(`<div class="center">
         <div style="font-size:44px;margin:4px 0 6px" id="gc-ic">🎰</div>
@@ -22,11 +23,11 @@
     const spin = now => {
       if (!v.isConnected) return;
       const k = Math.min(1, (now - started) / dur);
-      if (k < 1) { v.textContent = P(5000 + Math.floor(Math.random() * 101) * 100); requestAnimationFrame(spin); return; }
+      if (k < 1) { v.textContent = P(g.min + Math.floor(Math.random() * 101) * g.step); requestAnimationFrame(spin); return; }
       v.textContent = P(r.prize);
       $('.muted', m.el).textContent = r.net > 0 ? '축하해요! 이득이에요 🎉' : r.net < 0 ? '아쉬워요… 다음엔 꼭! 😢' : '본전이에요 😅';
       $('#gc-ic', m.el).textContent = r.net >= 3000 ? '🎉' : r.net > 0 ? '😄' : r.net < 0 ? '😢' : '😅';
-      const n = $('#gc-net', m.el); n.className = 'num small ' + cls(r.net); n.textContent = `10,000P → ${P(r.prize)} (${signP(r.net)})`;
+      const n = $('#gc-net', m.el); n.className = 'num small ' + cls(r.net); n.textContent = `${P(r.cost)} → ${P(r.prize)} (${signP(r.net)})`;
     };
     requestAnimationFrame(spin);
     $('#gc-again', m.el).onclick = async () => { m.close(); await loadMe().catch(() => {}); playGacha(); };
@@ -183,9 +184,10 @@
           <a class="stat" href="#/bank/loan"><div class="k">대출</div><div class="v num ${t.loans ? 'up' : ''}">${t.loans ? '-' : ''}${P(t.loans)}</div></a>
           <a class="stat" href="#/ranking"><div class="k">총자산</div><div class="v num">${P(t.total)}</div></a>
         </div>
+        <p class="small muted" style="margin:10px 4px">🪙 화폐가치 <b class="num">${me.money ?? 100}</b> (처음 100) · 세상에 돈이 많아지면 떨어지고 물가가 올라요</p>
         <button class="gacha-card" id="gacha">
           <span class="gc-ic">🎰</span>
-          <span class="grow"><b>뽑기</b><span class="small">${P(GACHA_COST)}을 내면 5,000P ~ 15,000P가 나와요</span></span>
+          <span class="grow"><b>뽑기</b><span class="small">${P(gachaOf().cost)}을 내면 ${P(gachaOf().min)} ~ ${P(gachaOf().max)}가 나와요</span></span>
           <span class="gc-go">뽑기 ›</span>
         </button>
         <div class="quick">

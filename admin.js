@@ -9,13 +9,6 @@
   const cls = x => x > 0 ? 'up' : x < 0 ? 'down' : 'flat';
   const dt = t => t ? new Date(t).toLocaleString('ko-KR', { year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-';
   const day = t => new Date(t).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
-  const pad2 = n => String(n).padStart(2, '0');
-  const localInput = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-  const left = ms => {
-    if (ms <= 0) return '곧 끝나요';
-    const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
-    return (d ? d + '일 ' : '') + (d || h ? h + '시간 ' : '') + (d ? '' : mm + '분 ') + '남음';
-  };
   const amountOf = v => Number(String(v).replace(/[^\d]/g, ''));
 
   const KIND = {
@@ -206,34 +199,12 @@
       <div id="live"><div class="empty">불러오는 중…</div></div>
       <div class="grid2" style="margin-top:14px">
         <div class="card">
-          <h3>🖨️ 국고 발행</h3>
-          <p class="small muted" style="margin:-4px 0 12px">국고에 포인트를 새로 만들어 넣어요. 사용자 잔액은 그대로예요.</p>
-          <form id="issue-f">
-            <div class="field"><label>금액 (P)</label><input class="input num" name="amount" inputmode="numeric" placeholder="예: 100,000"></div>
-            <div class="field"><label>메모 (선택)</label><input class="input" name="memo" maxlength="40" placeholder="국고 추가 발행"></div>
-            <button class="btn">발행하기</button>
-          </form>
-        </div>
-        <div class="card">
           <h3>⏩ 게임 시간</h3>
           <dl class="kv" style="margin:0 0 14px"><dt>현재 게임 시간</dt><dd id="gtime">-</dd><dt>실제보다</dt><dd id="goff">-</dd></dl>
           <p class="small muted" style="margin:0 0 12px;line-height:1.55">1주 넘기면 그 사이의 예·적금 이자, 만기, 적금 자동 납입, 대출 이자가 한꺼번에 처리돼요.</p>
           <button class="btn ghost" id="adv">⏩ 1주 넘기기</button>
         </div>
       </div>`;
-    const f = $('#issue-f');
-    moneyInput(f.amount);
-    f.onsubmit = e => {
-      e.preventDefault();
-      const amount = amountOf(f.amount.value);
-      if (!amount) return toast('금액을 입력하세요', 'err');
-      busy($('button', f), async () => {
-        if (!await confirmBox('국고 발행', `국고에 <b>${P(amount)}</b>를 새로 발행할까요?`, '발행')) return;
-        const r = await post('/admin/treasury/issue', { amount, memo: f.memo.value.trim() || undefined });
-        toast(`${P(amount)} 발행했어요 · 국고 ${P(r.treasury)}`, 'ok');
-        f.reset(); load();
-      });
-    };
     $('#adv').onclick = e => busy(e.currentTarget, async () => {
       if (!await confirmBox('1주 넘기기', '게임 시간을 <b>1주</b> 앞으로 보내요.<br>그동안 쌓일 예·적금 이자, 만기 지급, 적금 납입, 대출 이자가 바로 처리돼요. 되돌릴 수 없어요.', '1주 넘기기', true)) return;
       const r = await post('/admin/advance-week');
@@ -419,48 +390,11 @@
   // ---------- 5. 투자 관리 ----------
   R.invest = async main => {
     const [m, settings] = await Promise.all([get('/market'), get('/admin/settings')]);
-    const cos = [...m.companies].sort((a, b) => a.sector.localeCompare(b.sector) || a.name.localeCompare(b.name, 'ko'));
     const secName = k => m.sectors[k] ? `${m.sectors[k].emoji} ${m.sectors[k].name}` : k;
-    const coOpts = Object.keys(m.sectors).map(k => {
-      const list = cos.filter(c => c.sector === k);
-      return list.length ? `<optgroup label="${esc(secName(k))}">${list.map(c => `<option value="${c.id}">${esc(c.name)} (${c.market})</option>`).join('')}</optgroup>` : '';
-    }).join('');
-    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); tomorrow.setHours(0, 0, 0, 0);
 
     main.innerHTML = `<h1 class="title">투자 관리</h1>
       <div class="grid2">
-        <div class="card">
-          <h3>📰 뉴스 쓰기</h3>
-          <div class="warn-box">⚠️ 쓴 뉴스는 <b>모든 사용자</b>에게 바로 보이고, 정한 만큼 주가가 움직여요.</div>
-          <form id="nf">
-            <div class="field"><label>제목</label><input class="input" name="ttl" maxlength="80" placeholder="예: 페이테크, 신제품 대박"></div>
-            <div class="field"><label>본문 (선택)</label><textarea class="input" name="body" maxlength="400" placeholder="비우면 제목이 본문이 돼요"></textarea></div>
-            <div class="field"><label>대상</label><select class="input" name="tgt">
-              <option value="" selected disabled>👉 대상을 고르세요 (회사 / 분야 / 전체)</option>
-              <option value="all">🌐 전체 시장 (42개 회사 모두)</option>
-              <optgroup label="분야">${Object.keys(m.sectors).map(k => `<option value="sector:${k}">${esc(secName(k))} 분야 전체</option>`).join('')}</optgroup>
-              ${coOpts}</select></div>
-            <div class="field"><label>주가 영향 <span class="imp-label" id="imp-l"></span></label>
-              <input class="range" type="range" name="imp" min="-60" max="80" step="1" value="0">
-              <div class="row between tiny faint"><span>−60% 악재</span><span>0</span><span>+80% 호재</span></div></div>
-            <button class="btn">뉴스 내보내기</button>
-          </form>
-        </div>
         <div class="card"><h3 class="row between">🗞️ 최근 뉴스 <button class="link small" id="news-re">새로고침</button></h3><div id="news"></div></div>
-      </div>
-      <div class="grid2" style="margin-top:14px">
-        <div class="card">
-          <h3>🚀 회사 띄우기</h3>
-          <p class="small muted" style="margin:-4px 0 12px;line-height:1.55">기간 동안 그 회사에 좋은 뉴스가 자주 나오고 나쁜 뉴스는 안 나와요. 끝나면 자동으로 원래대로 돌아가요.</p>
-          <form id="bf">
-            <div class="field"><label>회사</label><select class="input" name="company">${coOpts}</select></div>
-            <div class="field"><label>언제까지</label><input class="input" type="datetime-local" name="until" value="${localInput(tomorrow)}"></div>
-            <div class="field"><label>좋은 뉴스 확률 (매분) <span class="imp-label" id="ch-l"></span></label>
-              <input class="range" type="range" name="chance" min="5" max="100" step="5" value="35"></div>
-            <button class="btn">띄우기 시작</button>
-          </form>
-          <h3 style="margin-top:20px">진행 중</h3><div id="boosts"></div>
-        </div>
         <div class="stack">
           <div class="card">
             <h3>🏢 회사 추가</h3>
@@ -487,27 +421,7 @@
         </div>
       </div>`;
 
-    // 뉴스 쓰기
-    const nf = $('#nf');
-    const impLabel = () => {
-      const v = Number(nf.imp.value), l = $('#imp-l');
-      l.textContent = v === 0 ? '0% (영향 없음)' : `${v > 0 ? '+' : ''}${v}% ${v > 0 ? '호재' : '악재'}`;
-      l.className = 'imp-label ' + cls(v);
-    };
-    nf.imp.oninput = impLabel; impLabel();
-    nf.onsubmit = e => {
-      e.preventDefault();
-      const title = nf.ttl.value.trim();
-      if (!title) return toast('제목을 입력하세요', 'err');
-      const impactPct = Number(nf.imp.value), tSel = nf.tgt.selectedOptions[0];
-      if (!nf.tgt.value) return toast('기사 대상을 골라 주세요', 'err');
-      busy($('button', nf), async () => {
-        if (!await confirmBox('뉴스 내보내기', `<b>${esc(title)}</b><br>대상: ${esc(tSel.textContent)} · 영향 <b class="${cls(impactPct)}">${impactPct > 0 ? '+' : ''}${impactPct}%</b><br><br>모든 사용자에게 바로 보여요.${nf.tgt.value === 'all' && Math.abs(impactPct) >= 10 ? '<br><br><b style="color:var(--up)">⚠️ 42개 회사 전부의 주가가 ' + (impactPct > 0 ? '+' : '') + impactPct + '% 움직여요. 회사 하나에 대한 기사라면 대상을 그 회사로 바꾸세요.</b>' : ''}`, '내보내기')) return;
-        await post('/admin/news', { title, body: nf.body.value.trim(), target: nf.tgt.value, impactPct });
-        toast('뉴스를 내보냈어요', 'ok');
-        nf.reset(); impLabel(); loadNews();
-      });
-    };
+    // 최근 뉴스
     async function loadNews() {
       const list = await get('/news?limit=20');
       const el = $('#news'); if (!el) return;
@@ -518,41 +432,6 @@
     }
     $('#news-re').onclick = () => loadNews().catch(e => toast(e.message, 'err'));
     loadNews().catch(() => {});
-
-    // 회사 띄우기
-    const bf = $('#bf');
-    const chLabel = () => { $('#ch-l').textContent = bf.chance.value + '%'; };
-    bf.chance.oninput = chLabel; chLabel();
-    async function loadBoosts() {
-      const list = await get('/admin/boosts');
-      const el = $('#boosts'); if (!el) return;
-      el.innerHTML = list.length ? list.map(b => {
-        const c = m.companies.find(x => x.id === b.company_id);
-        return `<div class="boost-item"><div><b>${esc(c ? c.name : '#' + b.company_id)}</b>
-          <div class="tiny muted">${dt(b.until)}까지 · ${left(b.until - Date.now())} · 확률 ${Math.round((b.chance ?? 0.35) * 100)}%</div></div>
-          <button class="ib red" data-rm="${b.company_id}">해제</button></div>`;
-      }).join('') : '<div class="empty" style="padding:14px">띄우는 회사가 없어요</div>';
-    }
-    $('#boosts').onclick = e => {
-      const b = e.target.closest('[data-rm]'); if (!b) return;
-      const c = m.companies.find(x => x.id === Number(b.dataset.rm));
-      busy(b, async () => {
-        if (!await confirmBox('띄우기 해제', `<b>${esc(c ? c.name : '')}</b> 띄우기를 지금 끝낼까요?`, '해제', true)) return;
-        await post(`/admin/boosts/${b.dataset.rm}/remove`);
-        toast('띄우기를 해제했어요', 'ok'); loadBoosts();
-      });
-    };
-    bf.onsubmit = e => {
-      e.preventDefault();
-      const until = new Date(bf.until.value).getTime();
-      if (!until || until <= Date.now()) return toast('끝나는 시간은 지금보다 뒤여야 해요', 'err');
-      busy($('button', bf), async () => {
-        await post('/admin/boosts', { company_id: Number(bf.company.value), until, chance: Number(bf.chance.value) / 100 });
-        toast(`${bf.company.selectedOptions[0].textContent} 띄우기 시작!`, 'ok'); loadBoosts();
-      });
-    };
-    loadBoosts().catch(() => {});
-    timers.push(setInterval(() => { if (cur === 'invest' && !document.hidden) loadBoosts().catch(() => {}); }, 30000));
 
     // 회사 추가
     const cf = $('#cf');

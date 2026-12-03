@@ -38,7 +38,7 @@
       </div>` : ''}
       <div class="seg" style="margin:14px 0 12px"><button data-sort="total" class="${rankSort === 'total' ? 'on' : ''}">총자산</button><button data-sort="pct" class="${rankSort === 'pct' ? 'on' : ''}">투자 수익률</button></div>
       ${rows.length ? `<div class="card" style="padding:16px 12px 0"><div class="row" style="align-items:flex-end;gap:8px">${podium}</div></div>
-      <h2 class="sec">전체 순위 <span class="tiny muted" style="font-weight:500">${rankSort === 'pct' ? '보유 주식 수익률 기준' : '예금·적금·주식 포함, 대출 제외'}</span></h2>
+      <h2 class="sec">전체 순위 <span class="tiny muted" style="font-weight:500">${rankSort === 'pct' ? '보유 주식 수익률 기준' : '예금·적금·주식·땅 포함, 대출 제외'}</span></h2>
       <div class="list">${rows.map(r => `<div class="item ${r.id === myId() ? 'me-row' : ''}" style="cursor:default">
           <div class="rank-no ${r.rank <= 3 ? 'rank-' + r.rank : ''}">${r.rank <= 3 ? MEDAL[r.rank - 1] : r.rank}</div>
           <div class="grow"><div class="t ellipsis">${esc(r.name)} <span class="tiny muted" style="font-weight:500">${esc(r.masked)}</span>${r.id === myId() ? ' <span class="tiny" style="color:var(--brand)">나</span>' : ''}</div>

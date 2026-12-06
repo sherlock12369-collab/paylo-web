@@ -103,7 +103,7 @@
 
   // ---------- 뼈대 ----------
   const PAGES = [
-    ['dash', '📊', '대시보드'], ['live', '📺', '실시간 화면'], ['users', '👥', '사용자'], ['treasury', '🏦', '국고 기록'],
+    ['dash', '📊', '대시보드'], ['users', '👥', '사용자'], ['treasury', '🏦', '국고 기록'],
     ['ledger', '🧾', '전체 거래'], ['invest', '📈', '투자 관리'], ['bills', '🏛️', '국회 법안'], ['settings', '⚙️', '설정'],
   ];
   function shell() {
@@ -137,61 +137,6 @@
   window.addEventListener('hashchange', route);
 
   const R = {};
-
-  // ---------- 실시간 화면: 접속 중인 사용자의 화면을 2초마다 그대로 보기 ----------
-  const ROUTE_NAME = { home: '홈', send: '송금', history: '거래 내역', bank: '저축·대출', invest: '투자', company: '회사 상세', news: '경제신문',
-    more: '더보기', ranking: '랭킹', analysis: '소비 분석', requests: '결제 요청', login: '로그인', signup: '가입' };
-  const routeName = r => { const k = String(r || '').replace(/^#\//, '').split('/')[0] || 'home'; return ROUTE_NAME[k] || k; };
-  const agoText = t => { if (!t) return '접속 기록 없음'; const s = Math.round((Date.now() - t) / 1000); return s < 60 ? `${s}초 전` : s < 3600 ? `${Math.floor(s / 60)}분 전` : new Date(t).toLocaleString('ko-KR'); };
-  let liveSel = null;
-  R.live = async main => {
-    main.innerHTML = `<h1 class="title">📺 실시간 화면</h1>
-      <p class="muted small" style="margin:-6px 0 14px">접속 중인 가족이 지금 보고 있는 앱 화면을 2초마다 그대로 보여 줘요. 보기만 할 수 있고 조작은 안 돼요. (PIN 입력 칸은 보이지 않아요)</p>
-      <div style="display:grid;grid-template-columns:minmax(220px,280px) 1fr;gap:16px;align-items:start" class="live-grid">
-        <div class="card" style="padding:8px" id="live-list"><div class="empty">불러오는 중…</div></div>
-        <div id="live-view"><div class="card empty">왼쪽에서 사람을 고르세요</div></div>
-      </div>`;
-    const loadList = async () => {
-      const list = await get('/admin/live');
-      list.sort((a, b) => (b.online - a.online) || ((b.t || 0) - (a.t || 0)));
-      $('#live-list').innerHTML = list.length ? list.map(u => `<div class="item" data-live="${u.id}" style="border-radius:10px;${liveSel === u.id ? 'background:var(--brand-soft)' : ''}">
-          <div class="ico" style="background:none">${u.online ? '🟢' : '⚪'}</div>
-          <div class="grow"><div class="t">${esc(u.name)} <span class="muted tiny">${esc(u.account_no)}</span></div>
-          <div class="s">${u.online ? '지금 <b>' + esc(routeName(u.route)) + '</b> 보는 중' : '오프라인 · ' + agoText(u.t)}</div></div></div>`).join('')
-        : '<div class="empty">사용자가 없어요</div>';
-      $$('[data-live]', $('#live-list')).forEach(x => x.onclick = () => { liveSel = Number(x.dataset.live); loadList(); showScreen(true); });
-    };
-    let lastT = 0;
-    const showScreen = async (fresh) => {
-      const view = $('#live-view'); if (!view || !liveSel) return;
-      const s = await get('/admin/live/' + liveSel);
-      if (!s.html) { view.innerHTML = '<div class="card empty">아직 이 사람의 화면 기록이 없어요. 앱에 접속하면 보여요.</div>'; lastT = 0; return; }
-      let frame = $('#live-frame');
-      if (fresh || !frame) {
-        view.innerHTML = `<div class="row between" style="margin-bottom:8px"><div><b id="live-route"></b> <span class="muted small" id="live-ago"></span></div>
-            <span class="tiny muted">읽기 전용</span></div>
-          <div style="width:${Math.min(1280, Math.max(320, s.w))}px;max-width:100%;height:760px;border-radius:24px;border:8px solid #1b2333;overflow:hidden;background:#f2f4f8;box-shadow:0 10px 30px rgba(0,0,0,.15)">
-            <iframe id="live-frame" sandbox="allow-same-origin" style="width:100%;height:100%;border:0"></iframe></div>`;
-        frame = $('#live-frame');
-        const doc = frame.contentDocument;
-        doc.open(); doc.write('<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="' + new URL('style.css', location.href).href + '"><style>body{pointer-events:none}#app{padding-bottom:84px}</style></head><body></body></html>'); doc.close();
-        lastT = 0;
-      }
-      $('#live-route').textContent = '📍 ' + routeName(s.route);
-      $('#live-ago').textContent = '· ' + agoText(s.t) + (Date.now() - s.t > 15000 ? ' (오프라인)' : '');
-      if (s.t !== lastT) {
-        lastT = s.t;
-        const doc = frame.contentDocument;
-        const put = () => { doc.body.innerHTML = s.html; frame.contentWindow.scrollTo(0, s.scroll || 0); };
-        doc.readyState === 'complete' ? put() : frame.addEventListener('load', put, { once: true });
-        if (doc.body) put();
-      }
-    };
-    await loadList();
-    if (liveSel) showScreen(true);
-    timers.push(setInterval(() => { if (cur === 'live' && !document.hidden) { showScreen(false).catch(() => {}); } }, 2000));
-    timers.push(setInterval(() => { if (cur === 'live' && !document.hidden) loadList().catch(() => {}); }, 5000));
-  };
 
   // ---------- 1. 대시보드 ----------
   R.dash = async main => {

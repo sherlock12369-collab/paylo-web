@@ -222,27 +222,6 @@
       }
     }
   }
-  // ---------- 관리자 실시간 화면: 지금 보고 있는 화면을 2초마다 서버로 (바뀌었을 때만) ----------
-  function snapshot() {
-    const app = $('#app'); if (!app) return '';
-    const clone = app.cloneNode(true);
-    // 그래프(canvas)는 그림으로 바꿔서 보냄
-    const sc = $$('canvas', app), dc = $$('canvas', clone);
-    sc.forEach((c, i) => { try { const img = document.createElement('img'); img.src = c.toDataURL('image/png'); img.className = c.className; img.style.cssText = `width:${c.clientWidth}px;height:${c.clientHeight}px;display:block`; dc[i].replaceWith(img); } catch {} });
-    // 입력 중인 값도 보이게 (비밀번호 칸은 제외)
-    const si = $$('input, textarea, select', app), di = $$('input, textarea, select', clone);
-    si.forEach((x, i) => { if (!di[i] || x.type === 'password') return; if (x.type === 'checkbox' || x.type === 'radio') { if (x.checked) di[i].setAttribute('checked', ''); } else di[i].setAttribute('value', x.value); });
-    return clone.outerHTML + $$('.backdrop').map(b => b.outerHTML).join('') + ($('#toasts')?.outerHTML || '');
-  }
-  let lastSnap = '', lastSent = 0;
-  setInterval(async () => {
-    if (!state.me?.user || state.viewAs || document.hidden) return;
-    const html = snapshot(), now = Date.now();
-    if (html === lastSnap && now - lastSent < 10000) return;
-    lastSnap = html; lastSent = now;
-    try { await post('/presence', { route: location.hash || '#/home', html, scroll: Math.round(window.scrollY), w: window.innerWidth }); } catch {}
-  }, 2000);
-
   // 자동 업데이트: 서버의 화면 코드가 바뀌면 (창이 열려 있지 않을 때) 새로고침
   let myVersion = null;
   setInterval(async () => {

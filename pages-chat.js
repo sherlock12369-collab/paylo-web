@@ -26,7 +26,7 @@
   // 서버가 뜻 이름을 영어 id 로만 줄 때 보여 줄 한국어 이름
   const INT_KO = { greet: '인사', bye: '작별 인사', thanks: '고마워요', how_are_you: '기분 묻기', who_are_you: '누구야?', ask_wealth: '돈 · 재산 묻기',
     ask_stock_tip: '주식 이야기', ask_land_price: '땅값 묻기', offer_sell_land: '땅 팔래?', offer_buy_land: '땅 살래?', invest_my_company: '내 회사에 투자해 줘',
-    ask_politics: '선거 · 국회 이야기', ask_news: '신문 · 뉴스 이야기', ask_credit: '신용등급 묻기', compliment: '칭찬', insult: '나쁜 말', joke: '농담 · 장난',
+    ask_politics: '선거 · 국회 이야기', ask_news: '신문 · 뉴스 이야기', ask_credit: '신용등급 묻기', ask_borrow: '돈 빌려 달라', offer_lend: '돈 빌려줄게', offer_gift: '돈 줄게 (선물)', bored: '심심해', compliment: '칭찬', insult: '나쁜 말', joke: '농담 · 장난',
     ask_hobby: '취미 묻기', ask_family: '가족 묻기', agree: '응 · 좋아', disagree: '아니 · 싫어', help: '도와줘', unknown: '잘 모르겠어요' };
   // 성격 id 가 영어로 오면 한국어 이름으로 (ai-deals.js 의 성격 이름과 같음)
   const PER_KO = { greedy: '🤑 욕심쟁이', timid: '😨 겁쟁이', adventurer: '🤠 모험가', thrifty: '🐷 알뜰이', chatty: '😊 수다쟁이', show_off: '😎 자랑쟁이' };
@@ -93,6 +93,8 @@
       case 'land_quote': return { text: `🏠 ${a.land || '땅'} 값: ${price}` };
       case 'land_offer': return { text: `🤝 ${a.land || '땅'}을 ${price}에 사겠다는 제안이 왔어요`, href: '#/town/deals', link: 'AI 거래 보기' };
       case 'land_sale': return { text: `🏡 ${a.land || '땅'} ${price} 거래 이야기`, href: '#/town/deals', link: 'AI 거래 보기' };
+      case 'money_deal': return { text: a.kind === 'borrow' ? `💸 ${price} 빌리기 (7일 뒤 ${Paylo.P(a.repay)} 갚기) · PIN으로 받아들이면 돈이 들어와요`
+        : a.kind === 'lend' ? `💸 ${price} 빌려주기 (7일 뒤 ${Paylo.P(a.repay)} 받기) · PIN으로 받아들이면 돈이 나가요` : `🎁 ${price} 선물하기 · PIN으로 받아들이면 보내져요`, href: '#/town/deals', link: '받아들이러 가기' };
       case 'open_deals': return { text: '📋 마을 > AI 거래에서 확인해요', href: '#/town/deals', link: '바로 가기' };
       case 'invest_interest': return { text: `🏢 ${a.company || '회사'} 투자에 ${a.likely ? '관심이 많아요' : '조금 관심 있어요'}` };
     }

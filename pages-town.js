@@ -4,6 +4,7 @@
   const TABS = { job: '💼 직업', auction: '🔨 경매', land: '🏠 땅', company: '🏢 회사', fine: '⚖️ 벌금', deals: '🤖 AI 거래' };
   const OFFER = { accepted: '팔았어요', deal: '흥정 성공! 팔았어요', rejected: '거절했어요', refused: 'AI가 흥정을 거절했어요', expired: '시간이 지났어요', void: '취소됐어요' };
   const CHAT = { done: '거래했어요', rejected: '거절했어요', expired: '시간이 지났어요', void: '취소됐어요' };
+  const LOAN = { active: '갚는 중', overdue: '⚠️ 갚을 날이 지났어요', repaid: '다 갚았어요 ✅', void: '취소됐어요' };
   const SALE = { open: '내놓는 중', sold: '팔렸어요', canceled: '그만 팔기', expired: '안 팔렸어요' };
   const DONE = { sold: '낙찰', unsold: '안 팔림', unpaid: '돈을 안 냄' };
   let tab = 'job';
@@ -45,6 +46,9 @@
         o.open ? `<span style="display:flex;gap:4px"><button class="btn sm" data-oacc="${o.id}">팔기</button><button class="btn sm ghost" data-octr="${o.id}">흥정</button><button class="btn sm gray" data-orej="${o.id}">거절</button></span>` : '')).join('') || '<div class="empty">아직 제안이 없어요. 땅이 있으면 AI 주민이 가끔 사고 싶다고 해요</div>'}</div>
       ${a.chat?.length ? `<h3>💬 대화로 정한 거래</h3><div class="list">${a.chat.map(c => item(`${esc(c.what)} · ${P(c.price)}`, `${esc(c.ai)} (${esc(c.persona)}) · ${c.open ? dt(c.end_at) + '까지' : CHAT[c.status] || c.status}`,
         c.open ? `<span style="display:flex;gap:4px"><button class="btn sm" data-cacc="${c.id}">받아들이기</button><button class="btn sm gray" data-crej="${c.id}">거절</button></span>` : '')).join('')}</div>` : ''}
+      ${a.loans?.length ? `<h3>💸 AI 주민과 빌리고 빌려준 돈</h3><div class="list">${a.loans.map(l => item(`${l.mine === 'borrowed' ? '빌린 돈' : '빌려준 돈'} · ${P(l.amount)} → ${P(l.repay)}`,
+        `${esc(l.other)} (${esc(l.persona)}) · ${LOAN[l.status] || l.status}${['active', 'overdue'].includes(l.status) ? ` · 남은 돈 ${P(l.left)} · ${dt(l.due_at)}에 자동으로 갚아요` : ''}`,
+        l.mine === 'borrowed' && ['active', 'overdue'].includes(l.status) ? `<button class="btn sm" data-repay="${l.id}">지금 갚기</button>` : '')).join('')}</div>` : ''}
       <h3>🏷️ 내가 내놓은 땅</h3><div class="list">${a.sales.map(s => item(`${esc(s.land)} · ${P(s.price)}`, `땅값 ${P(s.value)} · ${SALE[s.status] || s.status}${s.buyer ? ' · ' + esc(s.buyer) : ''}${s.status === 'open' ? ' · ' + dt(s.end_at) + '까지' : ''}`,
         s.status === 'open' ? `<button class="btn sm gray" data-scancel="${s.id}">그만 팔기</button>` : '')).join('') || '<div class="empty">땅 탭에서 내 땅의 [팔기]를 눌러 내놓아요</div>'}</div>
       <h3>📰 AI 주민 소식</h3><div class="list">${a.log.map(g => item(esc(g.text), dt(g.created_at))).join('') || '<div class="empty">아직 소식이 없어요. 회사를 세우면 AI 주민이 투자하기도 해요</div>'}</div>`,
@@ -99,7 +103,8 @@
     });
     on('[data-scancel]', b => act(el, `/town/deals/sell/${b.dataset.scancel}/cancel`, {}, '그만 팔기로 했어요'));
     on('[data-crej]', b => act(el, `/town/deals/chat/${b.dataset.crej}/reject`, {}, '거래를 거절했어요'));
-    on('[data-cacc]', b => { const c = ai.chat.find(x => x.id === Number(b.dataset.cacc)); pay(el, c.kind === 'buy_land' ? '땅 사기' : '투자 받기', `/town/deals/chat/${c.id}/accept`, {}, '거래했어요', `${c.what} · ${c.ai} · ${P(c.price)}`); });
+    on('[data-cacc]', b => { const c = ai.chat.find(x => x.id === Number(b.dataset.cacc)); pay(el, ({ buy_land: '땅 사기', borrow: '돈 빌리기', lend: '돈 빌려주기', gift: '돈 선물하기' })[c.kind] || '투자 받기', `/town/deals/chat/${c.id}/accept`, {}, '거래했어요', `${c.what} · ${c.ai} · ${P(c.price)}`); });
+    on('[data-repay]', b => { const l = ai.loans.find(x => x.id === Number(b.dataset.repay)); pay(el, '빚 갚기', `/town/deals/loans/${l.id}/repay`, {}, '빌린 돈을 갚았어요', `${l.other}에게 ${P(l.left)}`); });
     on('[data-orej]', b => act(el, `/town/deals/offers/${b.dataset.orej}/reject`, {}, '제안을 거절했어요'));
     const offerOf = b => ai.offers.find(o => o.id === Number(b.dataset.oacc || b.dataset.octr));
     on('[data-oacc]', b => { const o = offerOf(b); pay(el, '땅 팔기', `/town/deals/offers/${o.id}/accept`, {}, `${o.land}을(를) 팔았어요`, `${o.land} → ${o.ai} · ${P(o.price)} 받아요`); });

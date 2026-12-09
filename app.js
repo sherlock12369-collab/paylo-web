@@ -119,7 +119,7 @@
   let current = null; // { name, def, params }
 
   const go = path => { if (location.hash === '#' + path) render(); else location.hash = path; };
-  const TABS = [['home', '🏠', '홈'], ['send', '💸', '송금'], ['bank', '🏦', '저축'], ['invest', '📈', '투자'], ['more', '☰', '더보기']];
+  const TABS = [['home', '🏠', '홈'], ['send', '💸', '송금'], ['bank', '🏦', '저축'], ['invest', '📈', '투자'], ['chat', '💬', '대화'], ['more', '☰', '더보기']];
 
   function tickerHtml() {
     const m = state.market; if (!m) return '';

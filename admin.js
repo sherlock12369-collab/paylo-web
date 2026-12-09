@@ -201,7 +201,7 @@
       <div class="toolbar"><input class="input" id="q" placeholder="🔍 이름으로 찾기"><span class="small muted" id="cnt"></span>
         <button class="btn sm gray" id="reload" style="margin-left:auto">새로고침</button></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr>
-        <th>이름</th><th>계좌번호</th><th>PIN</th><th class="n">잔액</th><th class="n">예·적금</th><th class="n">주식</th><th class="n">대출</th><th class="n">총자산</th><th>상태</th><th>마지막 출석</th><th>관리</th>
+        <th>이름</th><th>계좌번호</th><th>PIN</th><th class="n">잔액</th><th class="n">예·적금</th><th class="n">주식</th><th class="n">대출</th><th class="n">총자산</th><th>신용</th><th>상태</th><th>마지막 출석</th><th>관리</th>
       </tr></thead><tbody id="tb"></tbody></table></div>
       <p class="tiny faint" style="margin:10px 2px">관리: 💰 지급 · ↩️ 회수 · 🔑 PIN 변경 · 🔒 잠금/🔓 해제 · 👀 화면 보기(읽기 전용)<br>PIN은 가족 앱이라 관리자에게 보여요 (가입할 때 안내됨). 👁️ 를 누르면 보여요.</p>`;
     const tb = $('#tb'), q = $('#q');
@@ -214,7 +214,7 @@
         <td class="num">${esc(u.account_no)}</td>
         <td><span class="pin-cell"><span>${shown.has(u.id) ? esc(u.pin) : '••••'}</span><button data-act="eye" title="PIN 보기">${shown.has(u.id) ? '🙈' : '👁️'}</button></span></td>
         <td class="n">${P(u.balance)}</td><td class="n">${P(u.savings)}</td><td class="n">${P(u.stocks)}</td>
-        <td class="n ${u.loans ? 'up' : ''}">${P(u.loans)}</td><td class="n"><b>${P(u.total)}</b></td>
+        <td class="n ${u.loans ? 'up' : ''}">${P(u.loans)}</td><td class="n"><b>${P(u.total)}</b></td><td class="small">${u.credit ?? '-'}등급</td>
         <td>${u.locked ? '<span class="st lock">잠김</span>' : '<span class="st ok">정상</span>'}${u.failed && !u.locked ? ` <span class="tiny faint">PIN ${u.failed}회 틀림</span>` : ''}</td>
         <td class="small muted">${esc(u.last_attend || '-')}</td>
         <td><div class="acts">
@@ -223,7 +223,7 @@
           <button class="ib" data-act="pin" title="PIN 변경">🔑</button>
           <button class="ib ${u.locked ? '' : 'red'}" data-act="lock" title="${u.locked ? '잠금 해제' : '잠금'}">${u.locked ? '🔓' : '🔒'}</button>
           <button class="ib" data-act="view" title="화면 보기 (읽기 전용)">👀</button>
-        </div></td></tr>`).join('') : `<tr><td colspan="11"><div class="empty">${term ? '찾는 사용자가 없어요' : '아직 가입한 사용자가 없어요'}</div></td></tr>`;
+        </div></td></tr>`).join('') : `<tr><td colspan="12"><div class="empty">${term ? '찾는 사용자가 없어요' : '아직 가입한 사용자가 없어요'}</div></td></tr>`;
     }
     async function reload() { users = await get('/admin/users'); if (cur === 'users') draw(); }
     q.oninput = draw;
@@ -364,8 +364,14 @@
             </form>
             <p class="hint">1~60분. 기본은 5분이에요.</p>
           </div>
+          <div class="card">
+            <h3>🗞️ 가족 경제 신문</h3>
+            <button class="btn sm" id="paper-now">지금 신문 만들기</button>
+            <p class="hint">매일 밤 9시에 저절로 나와요. 9시 전에 만들면 지금까지 일로 미리 만들고, 9시에 다시 만들어져요.</p>
+          </div>
         </div>
       </div>`;
+    $('#paper-now').onclick = e => busy(e.currentTarget, async () => { const r = await post('/admin/newspaper'); toast(`제${r.no}호 (${r.date}) 완성: ${r.title}`, 'ok'); });
 
     // 최근 뉴스
     async function loadNews() {

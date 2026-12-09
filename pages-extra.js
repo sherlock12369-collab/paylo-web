@@ -6,7 +6,8 @@
 
   // ================= 랭킹 =================
   let rankSort = 'total';
-  let rankData = null;
+  let rankData = null, rankBots = new Set(); // rankBots: AI 주민 id (대화하기 버튼)
+  let rankShow = 50; // 주민이 많아서 50명씩 보여 줌
   const MEDAL = ['🥇', '🥈', '🥉'];
 
   function renderRanking(el) {
@@ -39,20 +40,24 @@
       <div class="seg" style="margin:14px 0 12px"><button data-sort="total" class="${rankSort === 'total' ? 'on' : ''}">총자산</button><button data-sort="pct" class="${rankSort === 'pct' ? 'on' : ''}">투자 수익률</button></div>
       ${rows.length ? `<div class="card" style="padding:16px 12px 0"><div class="row" style="align-items:flex-end;gap:8px">${podium}</div></div>
       <h2 class="sec">전체 순위 <span class="tiny muted" style="font-weight:500">${rankSort === 'pct' ? '보유 주식 수익률 기준' : '예금·적금·주식·땅 포함, 대출 제외'}</span></h2>
-      <div class="list">${rows.map(r => `<div class="item ${r.id === myId() ? 'me-row' : ''}" style="cursor:default">
+      <div class="list">${rows.slice(0, rankShow).map(r => `<div class="item ${r.id === myId() ? 'me-row' : ''}" style="cursor:default">
           <div class="rank-no ${r.rank <= 3 ? 'rank-' + r.rank : ''}">${r.rank <= 3 ? MEDAL[r.rank - 1] : r.rank}</div>
           <div class="grow"><div class="t ellipsis">${esc(r.name)} <span class="tiny muted" style="font-weight:500">${esc(r.masked)}</span>${r.id === myId() ? ' <span class="tiny" style="color:var(--brand)">나</span>' : ''}</div>
             ${r.titles?.length ? `<div class="tiny" style="color:var(--brand)">${r.titles.map(esc).join(' ')}</div>` : ''}<div class="s">${rankSort === 'pct' ? `총자산 ${P(r.total)}` : `주식 ${P(r.stocks)}`}</div></div>
-          <div>${metric(r)}</div>
-        </div>`).join('')}</div>` : '<div class="empty">아직 순위에 오른 사람이 없어요</div>'}`;
+          ${rankBots.has(r.id) ? `<a class="btn sm ghost" href="#/chat/${r.id}" title="대화하기" style="flex:none">💬</a>` : ''}<div>${metric(r)}</div>
+        </div>`).join('')}</div>
+      ${rows.length > rankShow ? `<button class="btn ghost" id="rank-more" style="width:100%;margin-top:10px">더 보기 (${rankShow}명 / ${rows.length}명)</button>` : ''}` : '<div class="empty">아직 순위에 오른 사람이 없어요</div>'}`;
     $$('[data-sort]', el).forEach(b => b.onclick = () => { rankSort = b.dataset.sort; renderRanking(el); });
+    const more = $('#rank-more', el);
+    if (more) more.onclick = () => { rankShow += 50; renderRanking(el); };
   }
 
   page('ranking', {
     title: '랭킹', tab: 'more',
     async render(el) {
       el.innerHTML = '<div class="empty">불러오는 중이에요…</div>';
-      rankData = await get('/ranking');
+      [rankData, rankBots] = await Promise.all([get('/ranking'), get('/chat/bots').then(b => new Set(b.map(x => x.id))).catch(() => new Set())]);
+      rankShow = 50;
       renderRanking(el);
     },
   });

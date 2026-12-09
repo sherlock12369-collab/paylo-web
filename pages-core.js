@@ -178,6 +178,7 @@
           <div class="btns"><a class="btn white" href="#/send">보내기</a><a class="btn" href="#/send/request">요청하기</a></div>
         </div>
         ${me.pendingRequests ? `<a class="alert" href="#/requests"><span>📩 결제 요청이 ${me.pendingRequests}건 왔어요</span><span>보기 ›</span></a>` : ''}
+        ${me.aiOffers ? `<a class="alert" href="#/town/deals"><span>🤖 AI 주민과의 거래가 기다리고 있어요 (${me.aiOffers}건)</span><span>보기 ›</span></a>` : ''}
         <div class="stats">
           <a class="stat" href="#/bank"><div class="k">예·적금</div><div class="v num">${P(t.savings)}</div></a>
           <a class="stat" href="#/invest"><div class="k">주식 평가금액</div><div class="v num">${P(t.stocks)}</div></a>
@@ -185,6 +186,7 @@
           <a class="stat" href="#/ranking"><div class="k">총자산</div><div class="v num">${P(t.total)}</div></a>
         </div>
         <p class="small muted" style="margin:10px 4px">🪙 화폐가치 <b class="num">${me.money ?? 100}</b> (처음 100) · 세상에 돈이 많아지면 떨어지고 물가가 올라요</p>
+        ${me.credit ? `<a class="small muted" href="#/bank/credit" style="display:block;margin:-4px 4px 10px;text-decoration:none">💳 내 신용등급 <b style="color:${me.credit.grade <= 3 ? 'var(--brand)' : me.credit.grade >= 7 ? 'var(--up)' : 'var(--ink)'}">${me.credit.grade}등급</b> · 등급이 좋을수록 대출 이자가 싸요 ›</a>` : ''}
         <button class="gacha-card" id="gacha">
           <span class="gc-ic">🎰</span>
           <span class="grow"><b>뽑기</b><span class="small">${P(gachaOf().cost)}을 내면 ${P(gachaOf().min)} ~ ${P(gachaOf().max)}가 나와요</span></span>
@@ -317,9 +319,10 @@
           ${item('#/requests', '📩', '결제 요청', '받은 요청 · 보낸 요청 · 더치페이', me.pendingRequests ? `<span class="badge" style="position:static;margin-right:6px">${me.pendingRequests}</span>` : '')}
           ${item('#/history', '🧾', '거래 내역', '영수증 보기')}
           ${item('#/news', '📰', 'Paylo 경제신문', '기사 읽고 투자 판단하기')}
+          ${item('#/paper', '🗞️', '가족 경제 신문', '매일 밤 9시 · 오늘의 큰 소식 · 부자 순위')}
           ${item('#/town', '🏘️', '마을', '직업 · 경매 · 땅 · 내 회사 · 벌금')}
           ${item('#/gov', '🏛️', '국회 · 선거', '투표 · 법안 · 세금')}
-          ${item('#/ranking', '🏆', '랭킹', '99명 총자산 순위')}
+          ${item('#/ranking', '🏆', '랭킹', '모든 주민 총자산 순위')}
           ${item('#/analysis', '📊', '소비 분석', '이번 달 돈의 흐름')}
           ${item('#/bank/loan', '💳', '대출', '매주 복리')}
         </div>

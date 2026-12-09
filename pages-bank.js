@@ -42,13 +42,64 @@
         <button data-t="join" class="${tab === 'join' ? 'on' : ''}">상품 가입</button>
         <button data-t="mine" class="${tab === 'mine' ? 'on' : ''}">내 상품 (${active.length})</button>
         <button data-t="loan" class="${tab === 'loan' ? 'on' : ''}">대출</button>
+        <button data-t="credit" class="${tab === 'credit' ? 'on' : ''}">신용 ${data.credit.grade}등급</button>
       </div>
       <div id="bk-body" style="margin-top:14px"></div>`;
     $$('#bk-seg button', root).forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
     const body = $('#bk-body', root);
     if (tab === 'join') drawJoin(body);
     else if (tab === 'mine') drawMine(body, active);
+    else if (tab === 'credit') drawCredit(body);
     else drawLoan(body);
+  }
+
+  // ---------- 신용등급 ----------
+  const gradeColor = g => g <= 3 ? 'var(--brand)' : g <= 6 ? 'var(--ink)' : 'var(--up)';
+  const gradeWord = g => g <= 2 ? '아주 좋아요 🌟' : g <= 4 ? '좋아요 😊' : g <= 6 ? '보통이에요 🙂' : g <= 8 ? '조심해야 해요 😥' : '많이 낮아요 🚨';
+  function creditCard(full) {
+    const c = data.credit;
+    const prog = c.next ? Math.max(0, Math.min(100, (c.score % 100))) : 100;
+    return `<div class="card" style="margin-bottom:12px">
+      <div class="row between"><b>💳 내 신용등급</b><span class="muted small">점수 ${c.score} / 1000</span></div>
+      <div style="font-size:30px;font-weight:800;margin:6px 0 2px;color:${gradeColor(c.grade)}">${c.grade}등급 <span style="font-size:15px;color:var(--sub);font-weight:600">${gradeWord(c.grade)}</span></div>
+      <div class="progress"><i style="width:${prog}%"></i></div>
+      <div class="tiny muted">${c.next ? `${c.next - c.score}점 더 모으면 ${c.grade - 1}등급이 돼요` : '가장 좋은 등급이에요!'} · 1등급이 가장 좋고 10등급이 가장 낮아요</div>
+      <dl class="kv small" style="margin-top:12px">
+        <dt>내 등급 대출 이자</dt><dd class="up">월 ${pctTxt(c.rate)}</dd>
+        <dt>내 등급 대출 한도</dt><dd>${c.limit ? P(c.limit) : '대출 안 됨'}</dd>
+      </dl>
+      ${full ? '' : '<button class="btn ghost sm" id="bk-credit" style="width:100%;margin-top:12px">등급 올리는 방법 · 기록 보기</button>'}
+    </div>`;
+  }
+  function drawCredit(body) {
+    const c = data.credit;
+    body.innerHTML = `${creditCard(true)}
+      <h2 class="sec">등급을 올리려면</h2>
+      <div class="card small" style="line-height:1.8">
+        <b style="color:var(--brand)">⬆️ 올라가요</b><br>
+        · 대출을 1주 넘게 쓰고 <b>8주 안에 다 갚기</b> (+20 ~ +40)<br>
+        · 정기적금을 <b>만기까지 빠짐없이</b> 채우기 (+15 ~ +40)<br>
+        · 5,000P 넘는 예금 · 자유적립을 만기까지 지키기 (개월마다 +5)<br>
+        · 10,000P 넘게 꾸준히 저축하기 (한 주에 +5)<br>
+        · 등급이 낮아도 한 주 동안 문제없이 지내기 (한 주에 +10)<br>
+        <b class="up" style="display:inline-block;margin-top:6px">⬇️ 내려가요</b><br>
+        · 대출을 8주 안에 안 갚기 · 연체 (-40, 그 뒤로 한 주마다 -20)<br>
+        · 벌금 받기 (-25 ~ -40) · 재판에서 지기 (-20)<br>
+        · 내가 세운 회사가 파산하기 (-80)
+      </div>
+      <h2 class="sec">등급별 대출 조건</h2>
+      <div class="list">${c.table.map(r => `<div class="item" style="cursor:default;${r.grade === c.grade ? 'background:var(--brand-soft)' : ''}">
+        <div class="ico" style="color:${gradeColor(r.grade)};font-weight:800">${r.grade}</div>
+        <div class="grow"><div class="t">${r.grade}등급${r.grade === c.grade ? ' · 나' : ''}</div><div class="s">점수 ${r.from}점부터</div></div>
+        <div class="amt num">월 ${pctTxt(r.rate)}<div class="tiny muted" style="font-weight:500">${r.limit ? '한도 ' + P(r.limit) : '대출 안 됨'}</div></div>
+      </div>`).join('')}</div>
+      <div class="hint" style="margin:8px 4px">이미 받은 대출은 받을 때 이자 그대로예요. 등급이 바뀌어도 새로 받는 대출부터 달라져요.</div>
+      <h2 class="sec">최근 기록</h2>
+      ${c.history.length ? `<div class="list">${c.history.map(h => `<div class="item" style="cursor:default">
+        <div class="ico">${h.delta > 0 ? '⬆️' : '⬇️'}</div>
+        <div class="grow"><div class="t">${esc(h.reason)}</div><div class="s">${esc(day(h.created_at))}</div></div>
+        <div class="amt num" style="color:${h.delta > 0 ? 'var(--brand)' : 'var(--up)'}">${h.grade_after}등급<div class="tiny muted" style="font-weight:500">${h.score_after}점</div></div>
+      </div>`).join('')}</div>` : '<div class="card empty">아직 기록이 없어요. 저축을 하거나 대출을 잘 갚으면 등급이 올라가요</div>'}`;
   }
 
   // ---------- 상품 가입 ----------
@@ -257,35 +308,36 @@
     const repaid = data.loans.filter(l => l.status !== 'active');
     const owed = active.reduce((s, l) => s + l.remaining, 0);
     const left = Math.max(0, data.loanLimit - owed);
-    body.innerHTML = `${loanWarn()}
+    const noLeft = () => data.loanLimit ? '한도를 모두 썼어요. 먼저 갚아 주세요' : `신용 ${data.credit.grade}등급은 대출을 받을 수 없어요. 등급을 올려 주세요`;
+    body.innerHTML = `${loanWarn()}${creditCard(false)}
       <div class="card product loan">
-        <div class="row between"><b>💳 대출</b><b class="up">월 ${pctTxt(rate)}</b></div>
+        <div class="row between"><b>💳 대출</b><b class="up">${data.credit.grade}등급 · 월 ${pctTxt(rate)}</b></div>
         <div class="muted small" style="margin:6px 0 12px;line-height:1.6">매주 ${pctTxt(weekly)}씩 이자가 붙고, 갚지 않은 이자에도 다시 이자가 붙어요 (복리). 빨리 갚을수록 이득이에요.</div>
         <dl class="kv small">
           <dt>대출 한도 (총)</dt><dd>${P(data.loanLimit)}</dd>
           <dt>지금 남은 대출 합계</dt><dd class="up">${P(owed)}</dd>
           <dt>더 빌릴 수 있는 돈</dt><dd>${P(left)}</dd>
         </dl>
-        <div class="progress"><i style="width:${Math.min(100, owed / data.loanLimit * 100).toFixed(1)}%;background:var(--up)"></i></div>
+        <div class="progress"><i style="width:${data.loanLimit ? Math.min(100, owed / data.loanLimit * 100).toFixed(1) : 100}%;background:var(--up)"></i></div>
       </div>
       <h2 class="sec">돈 빌리기</h2>
       <div class="card">
         <div class="field" style="margin-bottom:0">
           <input class="input big num" id="l-amt" inputmode="numeric" placeholder="빌릴 금액" ${left ? '' : 'disabled'}>
           <div class="chips" style="margin-top:8px">${[1000, 5000, 10000].map(q => `<button class="chip" data-q="${q}">+${P(q)}</button>`).join('')}<button class="chip" data-q="max">최대</button></div>
-          <div class="hint" id="l-hint">${left ? `최대 ${P(left)}까지 빌릴 수 있어요` : '한도를 모두 썼어요. 먼저 갚아 주세요'}</div>
+          <div class="hint" id="l-hint">${left ? `최대 ${P(left)}까지 빌릴 수 있어요` : noLeft()}</div>
         </div>
         <button class="btn red" id="l-ok" style="margin-top:12px" disabled>빌리기</button>
       </div>
       <h2 class="sec">내 대출</h2>
       ${active.length ? active.map(l => `<div class="card product loan" data-id="${l.id}">
-          <div class="row between"><b>대출 #${l.id}</b><span class="muted tiny">${esc(day(l.start_at))}</span></div>
+          <div class="row between"><b>대출 #${l.id} <span class="up small">월 ${pctTxt(l.rate)}</span></b><span class="muted tiny">${esc(day(l.start_at))}</span></div>
           <div style="font-size:24px;font-weight:800;margin:8px 0 10px" class="num up">${P(l.remaining)}</div>
           <dl class="kv small">
             <dt>빌린 돈 (원금)</dt><dd>${P(l.principal)}</dd>
             <dt>지금까지 붙은 이자</dt><dd class="up">+${P(l.interest_total)}</dd>
             <dt>다음 이자일</dt><dd>${esc(day(l.next_interest_at))}</dd>
-            <dt>다음 주 예상 이자</dt><dd>약 +${P(l.remaining * weekly)}</dd>
+            <dt>다음 주 예상 이자</dt><dd>약 +${P(l.remaining * l.rate / 4)}</dd>
           </dl>
           <button class="btn sm" data-act="repay" style="width:100%;margin-top:12px">갚기</button>
         </div>`).join('') : '<div class="card empty">갚아야 할 대출이 없어요 👍</div>'}
@@ -301,7 +353,7 @@
     const update = () => {
       const a = num(amtEl.value);
       ok.disabled = !a || a > left;
-      hint.innerHTML = !left ? '한도를 모두 썼어요. 먼저 갚아 주세요'
+      hint.innerHTML = !left ? noLeft()
         : a > left ? `<span class="up">한도를 넘었어요. 최대 ${P(left)}까지예요</span>`
         : a ? `4주 뒤 갚을 돈 약 <b>${P(a * Math.pow(1 + weekly, 4))}</b> (안 갚으면 계속 늘어나요)`
         : `최대 ${P(left)}까지 빌릴 수 있어요`;
@@ -318,6 +370,7 @@
       $('[data-act="repay"]', card).onclick = () => openRepay(l);
     });
     const ld = $('#bk-ldone', body); if (ld) ld.onclick = () => { showDone.loan = !showDone.loan; draw(); };
+    const cb = $('#bk-credit', body); if (cb) cb.onclick = () => { tab = 'credit'; draw(); };
   }
 
   async function borrow(a) {
@@ -325,14 +378,15 @@
     const weekly = data.rates.loan / 4;
     const w = n => P(a * Math.pow(1 + weekly, n));
     const yes = await confirmBox(`${P(a)} 빌리기`,
-      `대출 이자는 <b>매주 ${pctTxt(weekly)}</b>씩 붙고, 붙은 이자에도 또 이자가 붙어요 (복리).<br><br>
+      `신용 <b>${data.credit.grade}등급</b>이라 이자는 <b>월 ${pctTxt(data.rates.loan)}</b>이에요 (한도 ${P(data.loanLimit)}).<br>
+      대출 이자는 <b>매주 ${pctTxt(weekly)}</b>씩 붙고, 붙은 이자에도 또 이자가 붙어요 (복리).<br><br>
       <dl class="kv small">
         <dt>지금 받는 돈</dt><dd>${P(a)}</dd>
         <dt>1주 뒤 갚을 돈</dt><dd>${w(1)}</dd>
         <dt>4주 뒤 갚을 돈</dt><dd class="up">${w(4)}</dd>
         <dt>12주 뒤 갚을 돈</dt><dd class="up">${w(12)}</dd>
       </dl>
-      <div class="hint" style="margin-top:10px">갚을 수 있는 만큼만 빌려요. 언제든 일부나 전액을 갚을 수 있어요.</div>`, '빌리기');
+      <div class="hint" style="margin-top:10px">갚을 수 있는 만큼만 빌려요. 언제든 일부나 전액을 갚을 수 있어요.<br>1주 넘게 쓰고 8주 안에 다 갚으면 신용등급이 올라가고, 8주가 지나면 내려가요.</div>`, '빌리기');
     if (!yes) return;
     const r = await askPin('대출 받기', pin => post('/bank/loans', { amount: a, pin }), P(a));
     if (r) { toast(`${P(a)}를 빌렸어요. 기본 계좌에 들어왔어요`, 'ok'); await reload(); }
@@ -364,7 +418,11 @@
       const amount = all || a === l.remaining ? 'all' : a;
       m.close();
       const r = await askPin('대출 갚기', pin => post(`/bank/loans/${l.id}/repay`, { amount, pin }), amount === 'all' ? '전액 상환' : P(a));
-      if (r) { toast(r.remaining ? `갚았어요. ${P(r.remaining)} 남았어요` : '대출을 모두 갚았어요! 🎉', 'ok'); await reload(); }
+      if (r) {
+        const before = data.credit.grade;
+        toast(r.remaining ? `갚았어요. ${P(r.remaining)} 남았어요` : '대출을 모두 갚았어요! 🎉', 'ok'); await reload();
+        if (data.credit.grade < before) toast(`신용등급이 ${data.credit.grade}등급으로 올랐어요! 🎉`, 'ok');
+      }
     };
   }
 
@@ -378,6 +436,7 @@
       if (params[0] === 'loan') tab = 'loan';
       else if (params[0] === 'mine') tab = 'mine';
       else if (params[0] === 'join') tab = 'join';
+      else if (params[0] === 'credit') tab = 'credit';
       el.innerHTML = '<div class="empty">불러오는 중…</div>';
       await load();
       draw();

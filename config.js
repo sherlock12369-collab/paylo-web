@@ -1,7 +1,7 @@
 // 서버 주소 · 로그인 토큰 (app.js · admin.js 가 함께 씀)
 // GitHub Pages(github.io)에서 열면 Render 서버로, 그 밖(컴퓨터 · 터널)에서는 같은 주소로 요청
 (() => {
-  const RENDER_API = 'https://beginner-division-hong-intermediate.trycloudflare.com';
+  const RENDER_API = 'https://lap-dated-data-ana.trycloudflare.com';
   const API = location.hostname.endsWith('github.io') ? RENDER_API : '';
   const KEY = 'paylo_token';
   const getToken = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
